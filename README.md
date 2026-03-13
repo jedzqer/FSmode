@@ -1,11 +1,12 @@
 # Skill Mod
 
-这是一个基于 Fabric `1.21.11` 的技能模组，目标是为玩家提供永久技能系统。当前已经完成被动技能的最小实现，并支持通过技能书切换技能。
+这是一个基于 Fabric `1.21.11` 的技能模组，目标是为玩家提供永久技能系统。当前已经支持被动技能与事件触发型主动技能，并支持通过技能书切换当前唯一技能。
 
 ## 当前状态
 
 - 已实现唯一技能限制：同一玩家同时只能拥有一个技能
-- 已实现被动技能：`永久跳跃提升`
+- 已实现被动技能：`永久跳跃提升 I`、`永久跳跃提升 II`
+- 已实现主动触发技能：`肾上腺素`
 - 已实现技能书系统：每个技能对应一本技能书
 - 已实现中英文语言文件
 - 已实现基础命令用于调试和授予技能
@@ -29,7 +30,8 @@
 当前设计的限制：
 
 - 技能系统还没有独立存档结构
-- 主动技能冷却、等级、技能树等复杂数据暂未支持
+- 主动技能冷却仍然是 `SkillManager` 中的内存实现，重启服务器不会保留
+- 技能等级、技能树、网络同步提示等复杂数据暂未支持
 
 ## 当前技能书实现
 
@@ -49,7 +51,9 @@
 
 当前已存在的技能书：
 
-- `modid:permanent_jump_boost_skill_book`
+- `modid:permanent_jump_boost_1_skill_book`
+- `modid:permanent_jump_boost_2_skill_book`
+- `modid:adrenaline_skill_book`
 
 ## 当前命令
 
@@ -57,7 +61,9 @@
 
 可用命令：
 
-- `/skill set_jump_boost <targets>`
+- `/skill set_jump_boost_1 <targets>`
+- `/skill set_jump_boost_2 <targets>`
+- `/skill set_adrenaline <targets>`
 - `/skill clear <targets>`
 - `/skill query <target>`
 
@@ -77,7 +83,7 @@
 
 - 注册技能书物品
 - 注册调试命令
-- 在服务器 tick 中同步被动技能效果
+- 在服务器 tick 中同步被动技能效果与主动技能触发逻辑
 - 在玩家加入时重新同步技能效果
 
 ### 技能相关
@@ -85,7 +91,7 @@
 - [SkillType.java](C:/Users/jed/FSmode/src/main/java/com/example/skill/SkillType.java)
   定义技能枚举、技能 id、tag、显示名、技能书物品 id
 - [SkillManager.java](C:/Users/jed/FSmode/src/main/java/com/example/skill/SkillManager.java)
-  负责技能读取、设置、清理和被动效果同步
+  负责技能读取、设置、清理、被动效果同步和肾上腺素冷却/触发
 - [SkillCommands.java](C:/Users/jed/FSmode/src/main/java/com/example/skill/SkillCommands.java)
   负责开发期命令
 
@@ -102,28 +108,45 @@
 - 中文语言文件：[zh_cn.json](C:/Users/jed/FSmode/src/main/resources/assets/modid/lang/zh_cn.json)
 - 模组入口配置：[fabric.mod.json](C:/Users/jed/FSmode/src/main/resources/fabric.mod.json)
 
-## 当前被动技能机制
+## 当前技能机制
 
-当前被动技能通过服务器每 tick 维护效果。
+当前技能逻辑统一由服务器每 tick 维护。
 
-以“永久跳跃提升”为例：
+### 被动技能：永久跳跃提升
+
+当前有两个等级：
+
+- `永久跳跃提升 I` 对应游戏内 `Jump Boost II`
+- `永久跳跃提升 II` 对应游戏内 `Jump Boost III`
+
+实现方式：
 
 - `SkillManager.tick()` 每 tick 遍历在线玩家
-- 如果玩家拥有 `PERMANENT_JUMP_BOOST`
-- 则持续补发 `Jump Boost I`
-- 如果玩家没有该技能，则移除对应效果
+- 如果玩家拥有对应跳跃技能，则持续补发对应等级的 `Jump Boost`
+- 如果玩家处于 `NONE` 状态，则移除这类被动跳跃效果
+
+### 主动触发技能：肾上腺素
+
+`肾上腺素` 也在 `SkillManager.tick()` 中检查，但行为不是常驻补发：
+
+- 仅当玩家当前技能是 `ADRENALINE` 时参与检查
+- 当玩家生命值低于 `2` 点时触发，也就是低于 `1` 颗心
+- 触发后持续 `60` 秒
+- 提供 `Resistance III`、`Speed II`、`Strength II`、`Jump Boost II`
+- 单次触发后进入 `10` 分钟冷却
+- 冷却数据当前保存在服务端内存 `Map<UUID, Long>` 中
 
 这样做的原因：
 
 - 简单稳定
 - 不依赖复杂 attribute/mixin 注入
-- 适合当前仅有少量被动技能的阶段
+- 适合当前仅有少量技能的阶段
 
-后续如果被动技能种类增多，需要注意：
+后续如果技能种类增多，需要注意：
 
 - 每 tick 全量遍历的成本会增加
 - 某些效果更适合用 attribute modifier 而不是药水效果
-- 某些技能需要事件触发，而不是 tick 常驻维护
+- 主动技能冷却和状态不应长期继续堆在同一个管理类里
 
 ## 新增一个技能的推荐流程
 
@@ -137,7 +160,7 @@
 
 ### 新增主动技能
 
-推荐先不要直接塞进 `SkillManager`，而是先拆出新的模块，例如：
+当前项目已经有一个最小主动技能示例 `ADRENALINE`，但不建议继续把更多主动技能直接塞进 `SkillManager`。更合理的下一步是拆出新的模块，例如：
 
 - `ActiveSkillManager`
 - `SkillCooldownManager`
@@ -147,6 +170,7 @@
 
 - 主动技能通常需要冷却、输入事件、服务器校验、客户端反馈
 - 这些逻辑和当前被动技能常驻同步不是一类问题
+- 当前肾上腺素的实现更适合作为“最小可用示例”，不适合作为长期扩展架构
 
 ## 后续开发建议
 
@@ -162,7 +186,7 @@
 - 将技能数据从实体 tag 迁移到更明确的数据结构
 - 加入技能分类：主动 / 被动
 - 加入技能获取方式，例如 GUI、任务、掉落、升级
-- 加入技能冷却和同步网络包
+- 将主动技能冷却改为可持久化并补充同步网络包
 
 ### 长期建议
 
@@ -266,13 +290,15 @@
 已经明确的现状：
 
 - 技能数据靠玩家 tag 保存
-- 被动技能靠服务器 tick 持续同步
+- 被动技能和主动技能触发都靠服务器 tick 维护
+- 肾上腺素冷却靠内存 `Map` 保存
 - 命令还是按单技能子命令写法组织
 
 这套方案适合当前阶段，但后续扩展时要注意：
 
 - 技能一多，tick 维护逻辑会变重
 - 主动技能继续塞进 `SkillManager` 会很快变乱
+- 服务器重启后，主动技能冷却不会保留
 - 命令也需要改成更通用的参数式结构
 
 结论：

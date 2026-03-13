@@ -1,6 +1,12 @@
 {
-  "modid.skill.permanent_jump_boost": "Permanent Jump Boost",
-  "item.modid.permanent_jump_boost_skill_book": "Permanent Jump Boost Skill Book",
-  "item.modid.permanent_jump_boost_skill_book.desc": "Use to clear your current skill and gain Permanent Jump Boost.",
+  "modid.skill.permanent_jump_boost_1": "Permanent Jump Boost I",
+  "modid.skill.permanent_jump_boost_2": "Permanent Jump Boost II",
+  "modid.skill.adrenaline": "Adrenaline",
+  "item.modid.permanent_jump_boost_1_skill_book": "Permanent Jump Boost I Skill Book",
+  "item.modid.permanent_jump_boost_1_skill_book.desc": "Use to clear your current skill and gain Jump Boost II.",
+  "item.modid.permanent_jump_boost_2_skill_book": "Permanent Jump Boost II Skill Book",
+  "item.modid.permanent_jump_boost_2_skill_book.desc": "Use to clear your current skill and gain Jump Boost III.",
+  "item.modid.adrenaline_skill_book": "Adrenaline Skill Book",
+  "item.modid.adrenaline_skill_book.desc": "Triggers below 1 heart for 1 minute.\nGrants Resistance III, Speed II, Strength II, and Jump Boost II. Cooldown: 10 minutes.",
   "message.modid.skill.changed": "Current skill changed to %s"
 }

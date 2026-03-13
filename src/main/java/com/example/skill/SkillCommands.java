@@ -17,12 +17,26 @@ public final class SkillCommands {
 	public static void register() {
 		CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) ->
 			dispatcher.register(Commands.literal("skill")
-				.then(Commands.literal("set_jump_boost")
+				.then(Commands.literal("set_jump_boost_1")
 					.then(Commands.argument("targets", EntityArgument.players())
 						.executes(context -> setSkill(
 							context,
 							EntityArgument.getPlayers(context, "targets"),
-							SkillType.PERMANENT_JUMP_BOOST
+							SkillType.PERMANENT_JUMP_BOOST_I
+						))))
+				.then(Commands.literal("set_jump_boost_2")
+					.then(Commands.argument("targets", EntityArgument.players())
+						.executes(context -> setSkill(
+							context,
+							EntityArgument.getPlayers(context, "targets"),
+							SkillType.PERMANENT_JUMP_BOOST_II
+						))))
+				.then(Commands.literal("set_adrenaline")
+					.then(Commands.argument("targets", EntityArgument.players())
+						.executes(context -> setSkill(
+							context,
+							EntityArgument.getPlayers(context, "targets"),
+							SkillType.ADRENALINE
 						))))
 				.then(Commands.literal("clear")
 					.then(Commands.argument("targets", EntityArgument.players())

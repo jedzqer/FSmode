@@ -3,17 +3,22 @@ package com.example.skill;
 import net.minecraft.network.chat.Component;
 
 public enum SkillType {
-	NONE("", "none"),
-	PERMANENT_JUMP_BOOST("modid.skill.permanent_jump_boost", "permanent_jump_boost");
+	NONE("", "none", -1),
+	PERMANENT_JUMP_BOOST_I("modid.skill.permanent_jump_boost_1", "permanent_jump_boost_1", 1),
+	PERMANENT_JUMP_BOOST_II("modid.skill.permanent_jump_boost_2", "permanent_jump_boost_2", 2),
+	ADRENALINE("modid.skill.adrenaline", "adrenaline", -1);
 
 	private static final String TAG_PREFIX = "modid.skill.";
+	private static final String LEGACY_JUMP_BOOST_TAG = "modid.skill.permanent_jump_boost";
 
 	private final String translationKey;
 	private final String id;
+	private final int jumpBoostAmplifier;
 
-	SkillType(String translationKey, String id) {
+	SkillType(String translationKey, String id, int jumpBoostAmplifier) {
 		this.translationKey = translationKey;
 		this.id = id;
+		this.jumpBoostAmplifier = jumpBoostAmplifier;
 	}
 
 	public String getTag() {
@@ -36,6 +41,10 @@ public enum SkillType {
 		return "item.modid." + getBookItemPath() + ".desc";
 	}
 
+	public int getJumpBoostAmplifier() {
+		return this.jumpBoostAmplifier;
+	}
+
 	public Component getDisplayName() {
 		if (this == NONE) {
 			return Component.literal("none");
@@ -45,6 +54,10 @@ public enum SkillType {
 	}
 
 	public static SkillType fromTag(String tag) {
+		if (LEGACY_JUMP_BOOST_TAG.equals(tag)) {
+			return PERMANENT_JUMP_BOOST_I;
+		}
+
 		for (SkillType skillType : values()) {
 			if (!skillType.getTag().isEmpty() && skillType.getTag().equals(tag)) {
 				return skillType;
