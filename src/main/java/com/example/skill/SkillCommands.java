@@ -1,0 +1,69 @@
+package com.example.skill;
+
+import com.mojang.brigadier.context.CommandContext;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import java.util.Collection;
+import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.EntityArgument;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+
+public final class SkillCommands {
+	private SkillCommands() {
+	}
+
+	public static void register() {
+		CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) ->
+			dispatcher.register(Commands.literal("skill")
+				.then(Commands.literal("set_jump_boost")
+					.then(Commands.argument("targets", EntityArgument.players())
+						.executes(context -> setSkill(
+							context,
+							EntityArgument.getPlayers(context, "targets"),
+							SkillType.PERMANENT_JUMP_BOOST
+						))))
+				.then(Commands.literal("clear")
+					.then(Commands.argument("targets", EntityArgument.players())
+						.executes(context -> setSkill(
+							context,
+							EntityArgument.getPlayers(context, "targets"),
+							SkillType.NONE
+						))))
+				.then(Commands.literal("query")
+					.then(Commands.argument("target", EntityArgument.player())
+						.executes(SkillCommands::querySkill)))));
+	}
+
+	private static int setSkill(CommandContext<CommandSourceStack> context, Collection<ServerPlayer> targets, SkillType skillType) {
+		for (ServerPlayer player : targets) {
+			SkillManager.setSkill(player, skillType);
+		}
+
+		if (targets.size() == 1) {
+			ServerPlayer player = targets.iterator().next();
+			context.getSource().sendSuccess(
+				() -> Component.literal("Set skill for " + player.getName().getString() + " to " + skillType.name().toLowerCase()),
+				true
+			);
+		} else {
+			context.getSource().sendSuccess(
+				() -> Component.literal("Set skill for " + targets.size() + " players to " + skillType.name().toLowerCase()),
+				true
+			);
+		}
+
+		return targets.size();
+	}
+
+	private static int querySkill(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+		ServerPlayer player = EntityArgument.getPlayer(context, "target");
+		SkillType skillType = SkillManager.getSkill(player);
+		context.getSource().sendSuccess(
+			() -> Component.literal(player.getName().getString() + " skill: ").append(skillType.getDisplayName()),
+			false
+		);
+		return 1;
+	}
+}

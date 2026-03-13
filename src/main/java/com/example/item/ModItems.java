@@ -1,0 +1,53 @@
+package com.example.item;
+
+import com.example.SkillMod;
+import com.example.skill.SkillType;
+import java.util.EnumMap;
+import java.util.Map;
+import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
+import net.minecraft.core.Registry;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.item.CreativeModeTabs;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Rarity;
+
+public final class ModItems {
+	private static final Map<SkillType, Item> SKILL_BOOKS = new EnumMap<>(SkillType.class);
+
+	private ModItems() {
+	}
+
+	public static void register() {
+		for (SkillType skillType : SkillType.values()) {
+			if (skillType == SkillType.NONE) {
+				continue;
+			}
+
+			Item book = Registry.register(
+				BuiltInRegistries.ITEM,
+				Identifier.fromNamespaceAndPath(SkillMod.MOD_ID, skillType.getBookItemPath()),
+				new SkillBookItem(
+					skillType,
+					new Item.Properties()
+						.stacksTo(1)
+						.rarity(Rarity.UNCOMMON)
+						.component(DataComponents.ITEM_MODEL, Identifier.withDefaultNamespace("enchanted_book"))
+						.component(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true)
+				)
+			);
+			SKILL_BOOKS.put(skillType, book);
+		}
+
+		ItemGroupEvents.modifyEntriesEvent(CreativeModeTabs.TOOLS_AND_UTILITIES).register(entries -> {
+			for (Item book : SKILL_BOOKS.values()) {
+				entries.accept(book);
+			}
+		});
+	}
+
+	public static Item getSkillBook(SkillType skillType) {
+		return SKILL_BOOKS.get(skillType);
+	}
+}

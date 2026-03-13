@@ -1,0 +1,6 @@
+{
+  "modid.skill.permanent_jump_boost": "Permanent Jump Boost",
+  "item.modid.permanent_jump_boost_skill_book": "Permanent Jump Boost Skill Book",
+  "item.modid.permanent_jump_boost_skill_book.desc": "Use to clear your current skill and gain Permanent Jump Boost.",
+  "message.modid.skill.changed": "Current skill changed to %s"
+}

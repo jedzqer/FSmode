@@ -1,0 +1,6 @@
+{
+  "modid.skill.permanent_jump_boost": "永久跳跃提升",
+  "item.modid.permanent_jump_boost_skill_book": "永久跳跃提升技能书",
+  "item.modid.permanent_jump_boost_skill_book.desc": "使用后会清空当前技能，并获得永久跳跃提升。",
+  "message.modid.skill.changed": "当前技能已切换为：%s"
+}
