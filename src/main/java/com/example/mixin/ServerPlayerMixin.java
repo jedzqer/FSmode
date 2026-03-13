@@ -19,4 +19,10 @@ public abstract class ServerPlayerMixin {
 
 		ci.cancel();
 	}
+
+	@Inject(method = "die", at = @At("TAIL"))
+	private void modid$clearTemporaryStateOnDeath(DamageSource damageSource, CallbackInfo ci) {
+		ServerPlayer player = (ServerPlayer) (Object) this;
+		SkillManager.clearTemporaryStateOnDeath(player);
+	}
 }

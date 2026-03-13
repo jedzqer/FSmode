@@ -10,7 +10,7 @@
   "item.modid.permanent_jump_boost_2_skill_book": "Permanent Jump Boost II Skill Book",
   "item.modid.permanent_jump_boost_2_skill_book.desc": "Use to clear your current skill and gain Jump Boost III.",
   "item.modid.adrenaline_skill_book": "Adrenaline Skill Book",
-  "item.modid.adrenaline_skill_book.desc": "Triggers below 1 heart for 1 minute.\nGrants Resistance III, Speed II, Strength II, and Jump Boost II. Cooldown: 10 minutes.",
+  "item.modid.adrenaline_skill_book.desc": "Triggers at 2 hearts or below for 1 minute.\nGrants Resistance III, Speed II, Strength II, and Jump Boost II. Cooldown: 10 minutes.",
   "item.modid.berserk_skill_book": "Berserk Skill Book",
   "item.modid.berserk_skill_book.desc": "Press G to activate Berserk for 1 minute.\nGrants Strength II and Resistance I, then Weakness I for 1 minute plus Slowness I and Mining Fatigue I for 15 seconds. Cooldown: 5 minutes.",
   "item.modid.bloodlust_skill_book": "Bloodlust Skill Book",

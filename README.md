@@ -128,7 +128,7 @@
 - [SkillType.java](C:/Users/jed/FSmode/src/main/java/com/example/skill/SkillType.java)
   定义技能枚举、技能 id、tag、显示名、技能书物品 id
 - [SkillManager.java](C:/Users/jed/FSmode/src/main/java/com/example/skill/SkillManager.java)
-  负责技能读取、设置、清理、被动效果同步，以及肾上腺素 / 狂暴 / 嗜血 / 神佑的冷却与触发
+  负责技能读取、设置、清理、被动效果同步，以及肾上腺素 / 狂暴 / 嗜血 / 神佑的冷却、触发与死亡后临时状态清理
 - [ActiveSkillFeedback.java](C:/Users/jed/FSmode/src/main/java/com/example/skill/ActiveSkillFeedback.java)
   负责主动技能激活提示和冷却提示的公用反馈
 - [SkillCommands.java](C:/Users/jed/FSmode/src/main/java/com/example/skill/SkillCommands.java)
@@ -180,11 +180,12 @@
 `肾上腺素` 也在 `SkillManager.tick()` 中检查，但行为不是常驻补发：
 
 - 仅当玩家当前技能是 `ADRENALINE` 时参与检查
-- 当玩家生命值低于 `2` 点时触发，也就是低于 `1` 颗心
+- 当玩家生命值低于等于 `4` 点时触发，也就是 `2` 颗心及以下
 - 触发后持续 `60` 秒
 - 提供 `Resistance III`、`Speed II`、`Strength II`、`Jump Boost II`
 - 单次触发后进入 `10` 分钟冷却
 - 冷却数据当前保存在服务端内存 `Map<UUID, Long>` 中
+- 玩家真正死亡后，会清除此技能附加的临时状态效果
 - 触发成功后会通过公用提示工具提示当前已激活技能
 
 ### 事件触发技能：神佑
@@ -215,6 +216,7 @@
 - 结束后附加 `Weakness I` `60` 秒
 - 同时附加 `Slowness I`、`Mining Fatigue I` 各 `15` 秒
 - 使用后进入 `5` 分钟冷却
+- 玩家真正死亡后，会清除狂暴持续状态与狂暴后遗症，但保留冷却
 - 如果冷却未结束，服务端会通过公用提示工具返回剩余秒数
 - 激活成功时也会通过公用提示工具提示当前已激活技能
 
@@ -228,6 +230,7 @@
 - 激活瞬间就会先扣除 `1` 点生命值
 - 激活期间每 `3` 秒额外扣除 `1` 点生命值
 - 激活期间玩家造成的实际伤害会回复自身一半生命值
+- 玩家真正死亡后，会清除嗜血的激活中状态与后续自伤节奏，但保留冷却
 - 如果冷却未结束，服务端会通过公用提示工具返回剩余秒数
 - 激活成功时也会通过公用提示工具提示当前已激活技能
 
@@ -242,6 +245,7 @@
 - 常驻被动与肾上腺素仍由服务器 tick 维护
 - 狂暴和嗜血通过客户端按键 + 服务端校验触发
 - 神佑通过 mixin 在死亡点直接拦截
+- 玩家真正死亡后，也通过 `ServerPlayerMixin` 通知 `SkillManager` 清理临时技能状态
 
 后续如果技能种类增多，需要注意：
 

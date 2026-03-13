@@ -14,7 +14,7 @@ import net.minecraft.world.level.Level;
 
 public final class SkillManager {
 	private static final int PASSIVE_EFFECT_DURATION = 220;
-	private static final int ADRENALINE_TRIGGER_HEALTH = 2;
+	private static final int ADRENALINE_TRIGGER_HEALTH = 4;
 	private static final int ADRENALINE_DURATION_TICKS = 20 * 60;
 	private static final int ADRENALINE_COOLDOWN_TICKS = 20 * 60 * 10;
 	private static final int BERSERK_DURATION_TICKS = 20 * 60;
@@ -199,6 +199,14 @@ public final class SkillManager {
 		return true;
 	}
 
+	public static void clearTemporaryStateOnDeath(ServerPlayer player) {
+		BERSERK_ACTIVE_UNTIL.remove(player.getUUID());
+		BLOODLUST_ACTIVE_UNTIL.remove(player.getUUID());
+		BLOODLUST_NEXT_DRAIN_TICK.remove(player.getUUID());
+		clearAdrenalineEffects(player);
+		clearBerserkEffects(player);
+	}
+
 	private static void applyPermanentJumpBoost(ServerPlayer player, int amplifier) {
 		MobEffectInstance currentEffect = player.getEffect(MobEffects.JUMP_BOOST);
 		if (currentEffect != null && currentEffect.getAmplifier() == amplifier && currentEffect.getDuration() > 100) {
@@ -311,11 +319,39 @@ public final class SkillManager {
 		}
 	}
 
+	private static void clearBerserkEffects(ServerPlayer player) {
+		if (isTemporaryEffect(player.getEffect(MobEffects.STRENGTH), 1, BERSERK_DURATION_TICKS)) {
+			player.removeEffect(MobEffects.STRENGTH);
+		}
+
+		if (isTemporaryEffect(player.getEffect(MobEffects.RESISTANCE), 0, BERSERK_DURATION_TICKS)) {
+			player.removeEffect(MobEffects.RESISTANCE);
+		}
+
+		if (isTemporaryEffect(player.getEffect(MobEffects.WEAKNESS), 0, BERSERK_AFTERMATH_DURATION_TICKS)) {
+			player.removeEffect(MobEffects.WEAKNESS);
+		}
+
+		if (isTemporaryEffect(player.getEffect(MobEffects.SLOWNESS), 0, BERSERK_SHORT_AFTERMATH_DURATION_TICKS)) {
+			player.removeEffect(MobEffects.SLOWNESS);
+		}
+
+		if (isTemporaryEffect(player.getEffect(MobEffects.MINING_FATIGUE), 0, BERSERK_SHORT_AFTERMATH_DURATION_TICKS)) {
+			player.removeEffect(MobEffects.MINING_FATIGUE);
+		}
+	}
+
 	private static boolean isAdrenalineEffect(MobEffectInstance effect, int expectedAmplifier) {
 		return effect != null
 			&& effect.isAmbient()
 			&& effect.getAmplifier() == expectedAmplifier
 			&& effect.getDuration() <= ADRENALINE_DURATION_TICKS;
+	}
+
+	private static boolean isTemporaryEffect(MobEffectInstance effect, int expectedAmplifier, int maxDuration) {
+		return effect != null
+			&& effect.getAmplifier() == expectedAmplifier
+			&& effect.getDuration() <= maxDuration;
 	}
 
 	private static boolean teleportToSpawn(ServerPlayer player) {
