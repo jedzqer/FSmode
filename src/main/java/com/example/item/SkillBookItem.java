@@ -3,6 +3,7 @@ package com.example.item;
 import com.example.skill.SkillManager;
 import com.example.skill.SkillType;
 import java.util.function.Consumer;
+import net.minecraft.locale.Language;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -47,6 +48,9 @@ public class SkillBookItem extends Item {
 		Consumer<Component> textConsumer,
 		TooltipFlag tooltipFlag
 	) {
-		textConsumer.accept(Component.translatable(this.skillType.getBookDescriptionKey()).withStyle(ChatFormatting.GRAY));
+		String description = Language.getInstance().getOrDefault(this.skillType.getBookDescriptionKey());
+		for (String line : description.split("\\n")) {
+			textConsumer.accept(Component.literal(line).withStyle(ChatFormatting.GRAY));
+		}
 	}
 }

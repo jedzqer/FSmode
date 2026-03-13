@@ -190,10 +190,10 @@ public final class SkillManager {
 	}
 
 	private static void activateAdrenaline(ServerPlayer player, long gameTime) {
-		player.addEffect(new MobEffectInstance(MobEffects.RESISTANCE, ADRENALINE_DURATION_TICKS, 2, false, true, true));
-		player.addEffect(new MobEffectInstance(MobEffects.SPEED, ADRENALINE_DURATION_TICKS, 1, false, true, true));
-		player.addEffect(new MobEffectInstance(MobEffects.STRENGTH, ADRENALINE_DURATION_TICKS, 1, false, true, true));
-		player.addEffect(new MobEffectInstance(MobEffects.JUMP_BOOST, ADRENALINE_DURATION_TICKS, 1, false, true, true));
+		player.addEffect(new MobEffectInstance(MobEffects.RESISTANCE, ADRENALINE_DURATION_TICKS, 2, true, true, true));
+		player.addEffect(new MobEffectInstance(MobEffects.SPEED, ADRENALINE_DURATION_TICKS, 1, true, true, true));
+		player.addEffect(new MobEffectInstance(MobEffects.STRENGTH, ADRENALINE_DURATION_TICKS, 1, true, true, true));
+		player.addEffect(new MobEffectInstance(MobEffects.JUMP_BOOST, ADRENALINE_DURATION_TICKS, 1, true, true, true));
 		ADRENALINE_COOLDOWNS.put(player.getUUID(), gameTime + ADRENALINE_COOLDOWN_TICKS);
 		ActiveSkillFeedback.sendActivated(player, SkillType.ADRENALINE);
 	}
@@ -231,7 +231,10 @@ public final class SkillManager {
 	}
 
 	private static boolean isAdrenalineEffect(MobEffectInstance effect, int expectedAmplifier) {
-		return effect != null && effect.getAmplifier() == expectedAmplifier && effect.getDuration() <= ADRENALINE_DURATION_TICKS;
+		return effect != null
+			&& effect.isAmbient()
+			&& effect.getAmplifier() == expectedAmplifier
+			&& effect.getDuration() <= ADRENALINE_DURATION_TICKS;
 	}
 
 	private static boolean teleportToSpawn(ServerPlayer player) {
