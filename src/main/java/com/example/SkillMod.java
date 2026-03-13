@@ -1,11 +1,14 @@
 package com.example;
 
 import com.example.item.ModItems;
+import com.example.network.BerserkUsePayload;
 import com.example.skill.SkillCommands;
 import com.example.skill.SkillManager;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -20,8 +23,12 @@ public class SkillMod implements ModInitializer {
 
 	@Override
 	public void onInitialize() {
+		PayloadTypeRegistry.playC2S().register(BerserkUsePayload.TYPE, BerserkUsePayload.STREAM_CODEC);
 		ModItems.register();
 		SkillCommands.register();
+		ServerPlayNetworking.registerGlobalReceiver(BerserkUsePayload.TYPE, (payload, context) ->
+			context.server().execute(() -> SkillManager.tryActivateBerserk(context.player()))
+		);
 		ServerTickEvents.END_SERVER_TICK.register(SkillManager::tick);
 		ServerPlayConnectionEvents.JOIN.register((handler, sender, server) ->
 			SkillManager.syncPassiveEffects(handler.getPlayer())

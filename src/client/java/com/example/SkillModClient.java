@@ -1,10 +1,32 @@
 package com.example;
 
+import com.example.network.BerserkUsePayload;
 import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.resources.Identifier;
+import org.lwjgl.glfw.GLFW;
 
 public class SkillModClient implements ClientModInitializer {
+	private static final KeyMapping.Category KEY_CATEGORY = new KeyMapping.Category(
+		Identifier.fromNamespaceAndPath(SkillMod.MOD_ID, "skills")
+	);
+	private static final KeyMapping USE_ACTIVE_SKILL_KEY = KeyBindingHelper.registerKeyBinding(
+		new KeyMapping("key.modid.use_active_skill", GLFW.GLFW_KEY_G, KEY_CATEGORY)
+	);
+
 	@Override
 	public void onInitializeClient() {
-		// This entrypoint is suitable for setting up client-specific logic, such as rendering.
+		ClientTickEvents.END_CLIENT_TICK.register(client -> {
+			while (USE_ACTIVE_SKILL_KEY.consumeClick()) {
+				if (client.player == null || client.getConnection() == null) {
+					continue;
+				}
+
+				ClientPlayNetworking.send(new BerserkUsePayload());
+			}
+		});
 	}
 }

@@ -13,8 +13,14 @@ public final class SkillManager {
 	private static final int ADRENALINE_TRIGGER_HEALTH = 2;
 	private static final int ADRENALINE_DURATION_TICKS = 20 * 60;
 	private static final int ADRENALINE_COOLDOWN_TICKS = 20 * 60 * 10;
+	private static final int BERSERK_DURATION_TICKS = 20 * 60;
+	private static final int BERSERK_COOLDOWN_TICKS = 20 * 60 * 5;
+	private static final int BERSERK_AFTERMATH_DURATION_TICKS = 20 * 60;
+	private static final int BERSERK_SHORT_AFTERMATH_DURATION_TICKS = 20 * 15;
 
 	private static final Map<UUID, Long> ADRENALINE_COOLDOWNS = new HashMap<>();
+	private static final Map<UUID, Long> BERSERK_COOLDOWNS = new HashMap<>();
+	private static final Map<UUID, Long> BERSERK_ACTIVE_UNTIL = new HashMap<>();
 
 	private SkillManager() {
 	}
@@ -57,7 +63,7 @@ public final class SkillManager {
 			}
 		}
 
-		ADRENALINE_COOLDOWNS.remove(player.getUUID());
+		BERSERK_ACTIVE_UNTIL.remove(player.getUUID());
 		clearPassiveEffects(player);
 		if (newSkill != SkillType.NONE) {
 			player.addTag(newSkill.getTag());
@@ -65,10 +71,42 @@ public final class SkillManager {
 		syncPassiveEffects(player);
 	}
 
+	public static void tryActivateBerserk(ServerPlayer player) {
+		if (getSkill(player) != SkillType.BERSERK) {
+			return;
+		}
+
+		long gameTime = player.level().getGameTime();
+		Long cooldownEnd = BERSERK_COOLDOWNS.get(player.getUUID());
+		if (cooldownEnd != null && cooldownEnd > gameTime) {
+			long remainingSeconds = Math.max(1L, (cooldownEnd - gameTime + 19) / 20);
+			ActiveSkillFeedback.sendCooldown(player, SkillType.BERSERK, remainingSeconds);
+			return;
+		}
+
+		if (cooldownEnd != null) {
+			BERSERK_COOLDOWNS.remove(player.getUUID());
+		}
+
+		if (BERSERK_ACTIVE_UNTIL.containsKey(player.getUUID())) {
+			return;
+		}
+
+		activateBerserk(player, gameTime);
+	}
+
 	private static void tickActiveSkills(ServerPlayer player, long gameTime) {
 		SkillType skill = getSkill(player);
 		if (skill != SkillType.ADRENALINE) {
 			clearAdrenalineEffects(player);
+		}
+
+		tickAdrenaline(player, gameTime, skill);
+		tickBerserk(player, gameTime, skill);
+	}
+
+	private static void tickAdrenaline(ServerPlayer player, long gameTime, SkillType skill) {
+		if (skill != SkillType.ADRENALINE) {
 			return;
 		}
 
@@ -78,15 +116,28 @@ public final class SkillManager {
 			cooldownEnd = null;
 		}
 
-		if (cooldownEnd != null) {
+		if (cooldownEnd == null && player.getHealth() <= ADRENALINE_TRIGGER_HEALTH) {
+			activateAdrenaline(player, gameTime);
+		}
+	}
+
+	private static void tickBerserk(ServerPlayer player, long gameTime, SkillType skill) {
+		Long cooldownEnd = BERSERK_COOLDOWNS.get(player.getUUID());
+		if (cooldownEnd != null && cooldownEnd <= gameTime) {
+			BERSERK_COOLDOWNS.remove(player.getUUID());
+		}
+
+		Long activeUntil = BERSERK_ACTIVE_UNTIL.get(player.getUUID());
+		if (activeUntil == null) {
 			return;
 		}
 
-		if (player.getHealth() > ADRENALINE_TRIGGER_HEALTH) {
+		if (activeUntil > gameTime) {
 			return;
 		}
 
-		activateAdrenaline(player, gameTime);
+		BERSERK_ACTIVE_UNTIL.remove(player.getUUID());
+		applyBerserkAftermath(player);
 	}
 
 	private static void applyPermanentJumpBoost(ServerPlayer player, int amplifier) {
@@ -108,6 +159,21 @@ public final class SkillManager {
 		player.addEffect(new MobEffectInstance(MobEffects.STRENGTH, ADRENALINE_DURATION_TICKS, 1, false, true, true));
 		player.addEffect(new MobEffectInstance(MobEffects.JUMP_BOOST, ADRENALINE_DURATION_TICKS, 1, false, true, true));
 		ADRENALINE_COOLDOWNS.put(player.getUUID(), gameTime + ADRENALINE_COOLDOWN_TICKS);
+		ActiveSkillFeedback.sendActivated(player, SkillType.ADRENALINE);
+	}
+
+	private static void activateBerserk(ServerPlayer player, long gameTime) {
+		player.addEffect(new MobEffectInstance(MobEffects.STRENGTH, BERSERK_DURATION_TICKS, 1, false, true, true));
+		player.addEffect(new MobEffectInstance(MobEffects.RESISTANCE, BERSERK_DURATION_TICKS, 0, false, true, true));
+		BERSERK_ACTIVE_UNTIL.put(player.getUUID(), gameTime + BERSERK_DURATION_TICKS);
+		BERSERK_COOLDOWNS.put(player.getUUID(), gameTime + BERSERK_COOLDOWN_TICKS);
+		ActiveSkillFeedback.sendActivated(player, SkillType.BERSERK);
+	}
+
+	private static void applyBerserkAftermath(ServerPlayer player) {
+		player.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, BERSERK_AFTERMATH_DURATION_TICKS, 0, false, true, true));
+		player.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, BERSERK_SHORT_AFTERMATH_DURATION_TICKS, 0, false, true, true));
+		player.addEffect(new MobEffectInstance(MobEffects.MINING_FATIGUE, BERSERK_SHORT_AFTERMATH_DURATION_TICKS, 0, false, true, true));
 	}
 
 	private static void clearAdrenalineEffects(ServerPlayer player) {

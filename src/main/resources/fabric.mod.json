@@ -3,7 +3,7 @@
 	"id": "modid",
 	"version": "${version}",
 	"name": "Skill Mod",
-	"description": "Adds permanent active and passive skills for players.",
+	"description": "Adds permanent active and passive skills for players. Requires installation on both client and server.",
 	"authors": [
 		"Me!"
 	],

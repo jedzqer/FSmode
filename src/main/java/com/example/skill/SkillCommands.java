@@ -38,6 +38,13 @@ public final class SkillCommands {
 							EntityArgument.getPlayers(context, "targets"),
 							SkillType.ADRENALINE
 						))))
+				.then(Commands.literal("set_berserk")
+					.then(Commands.argument("targets", EntityArgument.players())
+						.executes(context -> setSkill(
+							context,
+							EntityArgument.getPlayers(context, "targets"),
+							SkillType.BERSERK
+						))))
 				.then(Commands.literal("clear")
 					.then(Commands.argument("targets", EntityArgument.players())
 						.executes(context -> setSkill(

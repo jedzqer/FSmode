@@ -2,11 +2,18 @@
   "modid.skill.permanent_jump_boost_1": "Permanent Jump Boost I",
   "modid.skill.permanent_jump_boost_2": "Permanent Jump Boost II",
   "modid.skill.adrenaline": "Adrenaline",
+  "modid.skill.berserk": "Berserk",
   "item.modid.permanent_jump_boost_1_skill_book": "Permanent Jump Boost I Skill Book",
   "item.modid.permanent_jump_boost_1_skill_book.desc": "Use to clear your current skill and gain Jump Boost II.",
   "item.modid.permanent_jump_boost_2_skill_book": "Permanent Jump Boost II Skill Book",
   "item.modid.permanent_jump_boost_2_skill_book.desc": "Use to clear your current skill and gain Jump Boost III.",
   "item.modid.adrenaline_skill_book": "Adrenaline Skill Book",
   "item.modid.adrenaline_skill_book.desc": "Triggers below 1 heart for 1 minute.\nGrants Resistance III, Speed II, Strength II, and Jump Boost II. Cooldown: 10 minutes.",
+  "item.modid.berserk_skill_book": "Berserk Skill Book",
+  "item.modid.berserk_skill_book.desc": "Press G to activate Berserk for 1 minute.\nGrants Strength II and Resistance I, then Weakness I for 1 minute plus Slowness I and Mining Fatigue I for 15 seconds. Cooldown: 5 minutes.",
+  "key.categories.modid": "FSmode",
+  "key.modid.use_active_skill": "Use Active Skill",
+  "message.modid.active_skill.activated": "Active skill activated: %s",
+  "message.modid.active_skill.cooldown": "%s is on cooldown for %s more seconds.",
   "message.modid.skill.changed": "Current skill changed to %s"
 }

@@ -2,11 +2,18 @@
   "modid.skill.permanent_jump_boost_1": "永久跳跃提升 I",
   "modid.skill.permanent_jump_boost_2": "永久跳跃提升 II",
   "modid.skill.adrenaline": "肾上腺素",
+  "modid.skill.berserk": "狂暴",
   "item.modid.permanent_jump_boost_1_skill_book": "永久跳跃提升 I 技能书",
   "item.modid.permanent_jump_boost_1_skill_book.desc": "使用后会清空当前技能，并获得跳跃提升 II。",
   "item.modid.permanent_jump_boost_2_skill_book": "永久跳跃提升 II 技能书",
   "item.modid.permanent_jump_boost_2_skill_book.desc": "使用后会清空当前技能，并获得跳跃提升 III。",
   "item.modid.adrenaline_skill_book": "肾上腺素技能书",
   "item.modid.adrenaline_skill_book.desc": "残血低于 1 颗心时触发肾上腺素，持续 1 分钟。\n提供抗性提升 III、速度 II、力量 II、跳跃提升 II，触发后冷却 10 分钟。",
+  "item.modid.berserk_skill_book": "狂暴技能书",
+  "item.modid.berserk_skill_book.desc": "按 G 主动释放狂暴，持续 1 分钟。\n提供力量 II、抗性提升 I；结束后获得虚弱 I 1 分钟、缓慢 I 和挖掘疲劳 I 15 秒，冷却 5 分钟。",
+  "key.categories.modid": "FSmode",
+  "key.modid.use_active_skill": "释放主动技能",
+  "message.modid.active_skill.activated": "主动技能已激活：%s",
+  "message.modid.active_skill.cooldown": "%s 冷却中，还需 %s 秒。",
   "message.modid.skill.changed": "当前技能已切换为：%s"
 }

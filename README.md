@@ -2,11 +2,17 @@
 
 这是一个基于 Fabric `1.21.11` 的技能模组，目标是为玩家提供永久技能系统。当前已经支持被动技能与事件触发型主动技能，并支持通过技能书切换当前唯一技能。
 
+## 安装要求
+
+- 本模组当前为双端模组，服务端和客户端都必须安装相同版本
+- 不支持仅服务端安装，也不支持仅房主安装后让原版客户端加入
+- 原因是模组新增了技能书物品、语言资源和相关注册内容，未安装模组的客户端无法正确识别这些内容
+
 ## 当前状态
 
 - 已实现唯一技能限制：同一玩家同时只能拥有一个技能
 - 已实现被动技能：`永久跳跃提升 I`、`永久跳跃提升 II`
-- 已实现主动触发技能：`肾上腺素`
+- 已实现主动技能：`肾上腺素`、`狂暴`
 - 已实现技能书系统：每个技能对应一本技能书
 - 已实现中英文语言文件
 - 已实现基础命令用于调试和授予技能
@@ -31,7 +37,7 @@
 
 - 技能系统还没有独立存档结构
 - 主动技能冷却仍然是 `SkillManager` 中的内存实现，重启服务器不会保留
-- 技能等级、技能树、网络同步提示等复杂数据暂未支持
+- 技能等级、技能树、可配置按键同步等复杂数据暂未支持
 
 ## 当前技能书实现
 
@@ -54,6 +60,7 @@
 - `modid:permanent_jump_boost_1_skill_book`
 - `modid:permanent_jump_boost_2_skill_book`
 - `modid:adrenaline_skill_book`
+- `modid:berserk_skill_book`
 
 ## 当前命令
 
@@ -64,6 +71,7 @@
 - `/skill set_jump_boost_1 <targets>`
 - `/skill set_jump_boost_2 <targets>`
 - `/skill set_adrenaline <targets>`
+- `/skill set_berserk <targets>`
 - `/skill clear <targets>`
 - `/skill query <target>`
 
@@ -82,6 +90,7 @@
 `SkillMod` 当前负责：
 
 - 注册技能书物品
+- 注册主动技能网络包
 - 注册调试命令
 - 在服务器 tick 中同步被动技能效果与主动技能触发逻辑
 - 在玩家加入时重新同步技能效果
@@ -91,9 +100,18 @@
 - [SkillType.java](C:/Users/jed/FSmode/src/main/java/com/example/skill/SkillType.java)
   定义技能枚举、技能 id、tag、显示名、技能书物品 id
 - [SkillManager.java](C:/Users/jed/FSmode/src/main/java/com/example/skill/SkillManager.java)
-  负责技能读取、设置、清理、被动效果同步和肾上腺素冷却/触发
+  负责技能读取、设置、清理、被动效果同步，以及肾上腺素/狂暴的冷却与触发
+- [ActiveSkillFeedback.java](C:/Users/jed/FSmode/src/main/java/com/example/skill/ActiveSkillFeedback.java)
+  负责主动技能激活提示和冷却提示的公用反馈
 - [SkillCommands.java](C:/Users/jed/FSmode/src/main/java/com/example/skill/SkillCommands.java)
   负责开发期命令
+
+### 网络与输入
+
+- [SkillModClient.java](C:/Users/jed/FSmode/src/client/java/com/example/SkillModClient.java)
+  注册默认按键 `G`，并在客户端按下时发送主动技能激活请求
+- [BerserkUsePayload.java](C:/Users/jed/FSmode/src/main/java/com/example/network/BerserkUsePayload.java)
+  定义客户端到服务端的狂暴激活数据包
 
 ### 物品相关
 
@@ -135,6 +153,20 @@
 - 提供 `Resistance III`、`Speed II`、`Strength II`、`Jump Boost II`
 - 单次触发后进入 `10` 分钟冷却
 - 冷却数据当前保存在服务端内存 `Map<UUID, Long>` 中
+- 触发成功后会通过公用提示工具提示当前已激活技能
+
+### 主动释放技能：狂暴
+
+`狂暴` 通过默认按键 `G` 主动释放，客户端会向服务端发送一次技能激活请求：
+
+- 仅当玩家当前技能是 `BERSERK` 时可以成功释放
+- 激活后持续 `60` 秒
+- 提供 `Strength II`、`Resistance I`
+- 结束后附加 `Weakness I` `60` 秒
+- 同时附加 `Slowness I`、`Mining Fatigue I` 各 `15` 秒
+- 使用后进入 `5` 分钟冷却
+- 如果冷却未结束，服务端会通过公用提示工具返回剩余秒数
+- 激活成功时也会通过公用提示工具提示当前已激活技能
 
 这样做的原因：
 
@@ -147,6 +179,7 @@
 - 每 tick 全量遍历的成本会增加
 - 某些效果更适合用 attribute modifier 而不是药水效果
 - 主动技能冷却和状态不应长期继续堆在同一个管理类里
+- 主动技能按键、客户端提示和服务端校验会逐步增加网络层复杂度
 
 ## 新增一个技能的推荐流程
 
@@ -171,6 +204,7 @@
 - 主动技能通常需要冷却、输入事件、服务器校验、客户端反馈
 - 这些逻辑和当前被动技能常驻同步不是一类问题
 - 当前肾上腺素的实现更适合作为“最小可用示例”，不适合作为长期扩展架构
+- 当前狂暴已经引入了按键与网络包，这部分后续更适合单独拆层
 
 ## 后续开发建议
 
@@ -200,6 +234,7 @@
 - 当前 README 中的路径和代码一致，但 IDE 标签页里如果还显示旧的 `ExampleMod.java`，那是旧缓存，不是当前真实文件
 - 当前 `modid.mixins.json` 基本为空，后续只有在确实需要修改原版行为时再引入 mixin
 - `com.example` 和 `modid` 仍然是模板遗留，建议尽早改掉，避免后续资源路径和网络包命名混乱
+- 联机时必须保证服务端与所有客户端都安装相同版本；如果只有房主或只有服务端安装，不能视为受支持用法
 
 ## 已踩坑记录
 
@@ -291,7 +326,8 @@
 
 - 技能数据靠玩家 tag 保存
 - 被动技能和主动技能触发都靠服务器 tick 维护
-- 肾上腺素冷却靠内存 `Map` 保存
+- 肾上腺素和狂暴冷却都靠内存 `Map` 保存
+- 狂暴通过客户端按键 + C2S 数据包触发
 - 命令还是按单技能子命令写法组织
 
 这套方案适合当前阶段，但后续扩展时要注意：
