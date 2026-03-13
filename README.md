@@ -13,7 +13,7 @@
 - 已实现唯一技能限制：同一玩家同时只能拥有一个技能
 - 已实现被动技能：`永久跳跃提升 I`、`永久跳跃提升 II`
 - 已实现事件触发技能：`肾上腺素`、`神佑`
-- 已实现主动技能：`狂暴`
+- 已实现主动技能：`狂暴`、`嗜血`
 - 已实现技能书系统：每个技能对应一本技能书
 - 已实现技能书战利品注入：可在下界要塞与下界堡垒宝箱中刷新
 - 已实现中英文语言文件
@@ -63,6 +63,7 @@
 - `modid:permanent_jump_boost_2_skill_book`
 - `modid:adrenaline_skill_book`
 - `modid:berserk_skill_book`
+- `modid:bloodlust_skill_book`
 - `modid:divine_protection_skill_book`
 
 ### 宝箱刷新
@@ -83,6 +84,7 @@
 - `永久跳跃提升 II`：高于肾上腺素 / 狂暴
 - `肾上腺素`：与狂暴相同
 - `狂暴`：与肾上腺素相同
+- `嗜血`：略低于肾上腺素 / 狂暴
 - `神佑`：最低
 
 ## 当前命令
@@ -95,6 +97,7 @@
 - `/skill set_jump_boost_2 <targets>`
 - `/skill set_adrenaline <targets>`
 - `/skill set_berserk <targets>`
+- `/skill set_bloodlust <targets>`
 - `/skill set_divine_protection <targets>`
 - `/skill clear <targets>`
 - `/skill query <target>`
@@ -125,20 +128,22 @@
 - [SkillType.java](C:/Users/jed/FSmode/src/main/java/com/example/skill/SkillType.java)
   定义技能枚举、技能 id、tag、显示名、技能书物品 id
 - [SkillManager.java](C:/Users/jed/FSmode/src/main/java/com/example/skill/SkillManager.java)
-  负责技能读取、设置、清理、被动效果同步，以及肾上腺素 / 狂暴 / 神佑的冷却与触发
+  负责技能读取、设置、清理、被动效果同步，以及肾上腺素 / 狂暴 / 嗜血 / 神佑的冷却与触发
 - [ActiveSkillFeedback.java](C:/Users/jed/FSmode/src/main/java/com/example/skill/ActiveSkillFeedback.java)
   负责主动技能激活提示和冷却提示的公用反馈
 - [SkillCommands.java](C:/Users/jed/FSmode/src/main/java/com/example/skill/SkillCommands.java)
   负责开发期命令
 - [SkillLootInjector.java](C:/Users/jed/FSmode/src/main/java/com/example/skill/SkillLootInjector.java)
   负责向下界要塞和下界堡垒宝箱注入技能书战利品
+- [LivingEntityMixin.java](C:/Users/jed/FSmode/src/main/java/com/example/mixin/LivingEntityMixin.java)
+  负责在实体实际受伤后处理嗜血的吸血结算
 
 ### 网络与输入
 
 - [SkillModClient.java](C:/Users/jed/FSmode/src/client/java/com/example/SkillModClient.java)
   注册默认按键 `G`，并在客户端按下时发送主动技能激活请求
 - [BerserkUsePayload.java](C:/Users/jed/FSmode/src/main/java/com/example/network/BerserkUsePayload.java)
-  定义客户端到服务端的狂暴激活数据包
+  定义客户端到服务端的主动技能激活数据包，目前由狂暴和嗜血共用
 
 ### 物品相关
 
@@ -213,10 +218,29 @@
 - 如果冷却未结束，服务端会通过公用提示工具返回剩余秒数
 - 激活成功时也会通过公用提示工具提示当前已激活技能
 
+### 主动释放技能：嗜血
+
+`嗜血` 也通过默认按键 `G` 主动释放，和狂暴共用同一个客户端按键与 C2S 激活请求：
+
+- 仅当玩家当前技能是 `BLOODLUST` 时可以成功释放
+- 激活后持续 `60` 秒
+- 使用后进入 `2` 分钟冷却
+- 激活瞬间就会先扣除 `1` 点生命值
+- 激活期间每 `3` 秒额外扣除 `1` 点生命值
+- 激活期间玩家造成的实际伤害会回复自身一半生命值
+- 如果冷却未结束，服务端会通过公用提示工具返回剩余秒数
+- 激活成功时也会通过公用提示工具提示当前已激活技能
+
+实现说明：
+
+- 技能持续时间、冷却和自伤节奏都由 `SkillManager.tick()` 维护
+- 吸血效果通过 [LivingEntityMixin.java](C:/Users/jed/FSmode/src/main/java/com/example/mixin/LivingEntityMixin.java) 在目标实体实际受伤后结算
+- 当前吸血数值直接使用目标最终受到的实际伤害，而不是武器面板伤害
+
 当前实现分层：
 
 - 常驻被动与肾上腺素仍由服务器 tick 维护
-- 狂暴通过客户端按键 + 服务端校验触发
+- 狂暴和嗜血通过客户端按键 + 服务端校验触发
 - 神佑通过 mixin 在死亡点直接拦截
 
 后续如果技能种类增多，需要注意：
@@ -239,7 +263,7 @@
 
 ### 新增主动技能
 
-当前项目已经有一个最小主动技能示例 `ADRENALINE`，但不建议继续把更多主动技能直接塞进 `SkillManager`。更合理的下一步是拆出新的模块，例如：
+当前项目已经有 `狂暴`、`嗜血` 两个主动技能示例，但不建议继续把更多主动技能直接塞进 `SkillManager`。更合理的下一步是拆出新的模块，例如：
 
 - `ActiveSkillManager`
 - `SkillCooldownManager`
@@ -249,8 +273,8 @@
 
 - 主动技能通常需要冷却、输入事件、服务器校验、客户端反馈
 - 这些逻辑和当前被动技能常驻同步不是一类问题
-- 当前肾上腺素的实现更适合作为“最小可用示例”，不适合作为长期扩展架构
-- 当前狂暴已经引入了按键与网络包，这部分后续更适合单独拆层
+- 当前 `SkillManager` 已经同时承担被动同步、主动技能状态、冷却和部分数值逻辑，后续会很快变乱
+- 当前狂暴和嗜血已经共用按键与网络包，这部分后续更适合单独拆层
 
 ## 后续开发建议
 
@@ -277,7 +301,7 @@
 ## 已知问题与注意事项
 
 - 当前 README 中的路径和代码一致，但 IDE 标签页里如果还显示旧的 `ExampleMod.java`，那是旧缓存，不是当前真实文件
-- 当前 `modid.mixins.json` 已用于神佑的死亡拦截
+- 当前 `modid.mixins.json` 已用于神佑的死亡拦截和嗜血的吸血结算
 - `com.example` 和 `modid` 仍然是模板遗留，建议尽早改掉，避免后续资源路径和网络包命名混乱
 - 联机时必须保证服务端与所有客户端都安装相同版本；如果只有房主或只有服务端安装，不能视为受支持用法
 
@@ -372,8 +396,9 @@
 - 技能数据靠玩家 tag 保存
 - 被动技能和主动技能触发都靠服务器 tick 维护
 - 神佑通过 mixin 在死亡时拦截
-- 肾上腺素、狂暴、神佑冷却都靠内存 `Map` 保存
-- 狂暴通过客户端按键 + C2S 数据包触发
+- 嗜血通过 `LivingEntityMixin` 在伤害结算后做吸血处理
+- 肾上腺素、狂暴、嗜血、神佑冷却都靠内存 `Map` 保存
+- 狂暴和嗜血通过客户端按键 + C2S 数据包触发
 - 技能书已注入到下界要塞与下界堡垒战利品表
 - 命令还是按单技能子命令写法组织
 

@@ -21,10 +21,11 @@ public final class SkillLootInjector {
 
 	private static final int ADRENALINE_WEIGHT = 5;
 	private static final int BERSERK_WEIGHT = 5;
+	private static final int BLOODLUST_WEIGHT = 4;
 	private static final int JUMP_BOOST_II_WEIGHT = 8;
 	private static final int JUMP_BOOST_I_WEIGHT = 12;
 	private static final int DIVINE_PROTECTION_WEIGHT = 2;
-	private static final int EMPTY_WEIGHT = 46;
+	private static final int EMPTY_WEIGHT = 42;
 
 	private SkillLootInjector() {
 	}
@@ -42,6 +43,7 @@ public final class SkillLootInjector {
 				.add(LootItem.lootTableItem(ModItems.getSkillBook(SkillType.PERMANENT_JUMP_BOOST_II)).setWeight(JUMP_BOOST_II_WEIGHT))
 				.add(LootItem.lootTableItem(ModItems.getSkillBook(SkillType.ADRENALINE)).setWeight(ADRENALINE_WEIGHT))
 				.add(LootItem.lootTableItem(ModItems.getSkillBook(SkillType.BERSERK)).setWeight(BERSERK_WEIGHT))
+				.add(LootItem.lootTableItem(ModItems.getSkillBook(SkillType.BLOODLUST)).setWeight(BLOODLUST_WEIGHT))
 				.add(LootItem.lootTableItem(ModItems.getSkillBook(SkillType.DIVINE_PROTECTION)).setWeight(DIVINE_PROTECTION_WEIGHT))
 			);
 		});

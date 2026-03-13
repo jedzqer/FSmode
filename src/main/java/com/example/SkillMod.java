@@ -29,7 +29,7 @@ public class SkillMod implements ModInitializer {
 		SkillLootInjector.register();
 		SkillCommands.register();
 		ServerPlayNetworking.registerGlobalReceiver(BerserkUsePayload.TYPE, (payload, context) ->
-			context.server().execute(() -> SkillManager.tryActivateBerserk(context.player()))
+			context.server().execute(() -> SkillManager.tryActivateActiveSkill(context.player()))
 		);
 		ServerTickEvents.END_SERVER_TICK.register(SkillManager::tick);
 		ServerPlayConnectionEvents.JOIN.register((handler, sender, server) ->

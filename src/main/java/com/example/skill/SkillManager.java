@@ -19,6 +19,10 @@ public final class SkillManager {
 	private static final int ADRENALINE_COOLDOWN_TICKS = 20 * 60 * 10;
 	private static final int BERSERK_DURATION_TICKS = 20 * 60;
 	private static final int BERSERK_COOLDOWN_TICKS = 20 * 60 * 5;
+	private static final int BLOODLUST_DURATION_TICKS = 20 * 60;
+	private static final int BLOODLUST_COOLDOWN_TICKS = 20 * 60 * 2;
+	private static final int BLOODLUST_SELF_DAMAGE_INTERVAL_TICKS = 20 * 3;
+	private static final float BLOODLUST_SELF_DAMAGE_AMOUNT = 1.0F;
 	private static final int DIVINE_PROTECTION_COOLDOWN_TICKS = 20 * 60 * 30;
 	private static final int BERSERK_AFTERMATH_DURATION_TICKS = 20 * 60;
 	private static final int BERSERK_SHORT_AFTERMATH_DURATION_TICKS = 20 * 15;
@@ -26,6 +30,9 @@ public final class SkillManager {
 	private static final Map<UUID, Long> ADRENALINE_COOLDOWNS = new HashMap<>();
 	private static final Map<UUID, Long> BERSERK_COOLDOWNS = new HashMap<>();
 	private static final Map<UUID, Long> BERSERK_ACTIVE_UNTIL = new HashMap<>();
+	private static final Map<UUID, Long> BLOODLUST_ACTIVE_UNTIL = new HashMap<>();
+	private static final Map<UUID, Long> BLOODLUST_COOLDOWNS = new HashMap<>();
+	private static final Map<UUID, Long> BLOODLUST_NEXT_DRAIN_TICK = new HashMap<>();
 	private static final Map<UUID, Long> DIVINE_PROTECTION_COOLDOWNS = new HashMap<>();
 
 	private SkillManager() {
@@ -70,6 +77,9 @@ public final class SkillManager {
 		}
 
 		BERSERK_ACTIVE_UNTIL.remove(player.getUUID());
+		BLOODLUST_ACTIVE_UNTIL.remove(player.getUUID());
+		BLOODLUST_COOLDOWNS.remove(player.getUUID());
+		BLOODLUST_NEXT_DRAIN_TICK.remove(player.getUUID());
 		ADRENALINE_COOLDOWNS.remove(player.getUUID());
 		BERSERK_COOLDOWNS.remove(player.getUUID());
 		DIVINE_PROTECTION_COOLDOWNS.remove(player.getUUID());
@@ -80,28 +90,16 @@ public final class SkillManager {
 		syncPassiveEffects(player);
 	}
 
-	public static void tryActivateBerserk(ServerPlayer player) {
-		if (getSkill(player) != SkillType.BERSERK) {
+	public static void tryActivateActiveSkill(ServerPlayer player) {
+		SkillType skill = getSkill(player);
+		if (skill == SkillType.BERSERK) {
+			tryActivateBerserk(player);
 			return;
 		}
 
-		long gameTime = player.level().getGameTime();
-		Long cooldownEnd = BERSERK_COOLDOWNS.get(player.getUUID());
-		if (cooldownEnd != null && cooldownEnd > gameTime) {
-			long remainingSeconds = Math.max(1L, (cooldownEnd - gameTime + 19) / 20);
-			ActiveSkillFeedback.sendCooldown(player, SkillType.BERSERK, remainingSeconds);
-			return;
+		if (skill == SkillType.BLOODLUST) {
+			tryActivateBloodlust(player);
 		}
-
-		if (cooldownEnd != null) {
-			BERSERK_COOLDOWNS.remove(player.getUUID());
-		}
-
-		if (BERSERK_ACTIVE_UNTIL.containsKey(player.getUUID())) {
-			return;
-		}
-
-		activateBerserk(player, gameTime);
 	}
 
 	private static void tickActiveSkills(ServerPlayer player, long gameTime) {
@@ -112,6 +110,7 @@ public final class SkillManager {
 
 		tickAdrenaline(player, gameTime, skill);
 		tickBerserk(player, gameTime, skill);
+		tickBloodlust(player, gameTime, skill);
 	}
 
 	private static void tickAdrenaline(ServerPlayer player, long gameTime, SkillType skill) {
@@ -147,6 +146,30 @@ public final class SkillManager {
 
 		BERSERK_ACTIVE_UNTIL.remove(player.getUUID());
 		applyBerserkAftermath(player);
+	}
+
+	private static void tickBloodlust(ServerPlayer player, long gameTime, SkillType skill) {
+		Long cooldownEnd = BLOODLUST_COOLDOWNS.get(player.getUUID());
+		if (cooldownEnd != null && cooldownEnd <= gameTime) {
+			BLOODLUST_COOLDOWNS.remove(player.getUUID());
+		}
+
+		Long activeUntil = BLOODLUST_ACTIVE_UNTIL.get(player.getUUID());
+		if (activeUntil == null) {
+			return;
+		}
+
+		if (skill != SkillType.BLOODLUST || activeUntil <= gameTime) {
+			BLOODLUST_ACTIVE_UNTIL.remove(player.getUUID());
+			BLOODLUST_NEXT_DRAIN_TICK.remove(player.getUUID());
+			return;
+		}
+
+		Long nextDrainTick = BLOODLUST_NEXT_DRAIN_TICK.get(player.getUUID());
+		if (nextDrainTick != null && gameTime >= nextDrainTick) {
+			player.hurtServer((ServerLevel) player.level(), player.damageSources().magic(), BLOODLUST_SELF_DAMAGE_AMOUNT);
+			BLOODLUST_NEXT_DRAIN_TICK.put(player.getUUID(), nextDrainTick + BLOODLUST_SELF_DAMAGE_INTERVAL_TICKS);
+		}
 	}
 
 	public static boolean tryTriggerDivineProtection(ServerPlayer player) {
@@ -204,6 +227,64 @@ public final class SkillManager {
 		BERSERK_ACTIVE_UNTIL.put(player.getUUID(), gameTime + BERSERK_DURATION_TICKS);
 		BERSERK_COOLDOWNS.put(player.getUUID(), gameTime + BERSERK_COOLDOWN_TICKS);
 		ActiveSkillFeedback.sendActivated(player, SkillType.BERSERK);
+	}
+
+	private static void tryActivateBerserk(ServerPlayer player) {
+		long gameTime = player.level().getGameTime();
+		Long cooldownEnd = BERSERK_COOLDOWNS.get(player.getUUID());
+		if (cooldownEnd != null && cooldownEnd > gameTime) {
+			long remainingSeconds = Math.max(1L, (cooldownEnd - gameTime + 19) / 20);
+			ActiveSkillFeedback.sendCooldown(player, SkillType.BERSERK, remainingSeconds);
+			return;
+		}
+
+		if (cooldownEnd != null) {
+			BERSERK_COOLDOWNS.remove(player.getUUID());
+		}
+
+		if (BERSERK_ACTIVE_UNTIL.containsKey(player.getUUID())) {
+			return;
+		}
+
+		activateBerserk(player, gameTime);
+	}
+
+	private static void tryActivateBloodlust(ServerPlayer player) {
+		long gameTime = player.level().getGameTime();
+		Long cooldownEnd = BLOODLUST_COOLDOWNS.get(player.getUUID());
+		if (cooldownEnd != null && cooldownEnd > gameTime) {
+			long remainingSeconds = Math.max(1L, (cooldownEnd - gameTime + 19) / 20);
+			ActiveSkillFeedback.sendCooldown(player, SkillType.BLOODLUST, remainingSeconds);
+			return;
+		}
+
+		if (cooldownEnd != null) {
+			BLOODLUST_COOLDOWNS.remove(player.getUUID());
+		}
+
+		Long activeUntil = BLOODLUST_ACTIVE_UNTIL.get(player.getUUID());
+		if (activeUntil != null && activeUntil > gameTime) {
+			return;
+		}
+
+		BLOODLUST_ACTIVE_UNTIL.put(player.getUUID(), gameTime + BLOODLUST_DURATION_TICKS);
+		BLOODLUST_COOLDOWNS.put(player.getUUID(), gameTime + BLOODLUST_COOLDOWN_TICKS);
+		player.hurtServer((ServerLevel) player.level(), player.damageSources().magic(), BLOODLUST_SELF_DAMAGE_AMOUNT);
+		BLOODLUST_NEXT_DRAIN_TICK.put(player.getUUID(), gameTime + BLOODLUST_SELF_DAMAGE_INTERVAL_TICKS);
+		ActiveSkillFeedback.sendActivated(player, SkillType.BLOODLUST);
+	}
+
+	public static boolean isBloodlustActive(ServerPlayer player) {
+		Long activeUntil = BLOODLUST_ACTIVE_UNTIL.get(player.getUUID());
+		return activeUntil != null && activeUntil > player.level().getGameTime();
+	}
+
+	public static void healFromBloodlust(ServerPlayer player, float dealtDamage) {
+		if (!isBloodlustActive(player) || dealtDamage <= 0.0F || !player.isAlive()) {
+			return;
+		}
+
+		player.heal(dealtDamage * 0.5F);
 	}
 
 	private static void applyBerserkAftermath(ServerPlayer player) {
