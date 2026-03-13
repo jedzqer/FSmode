@@ -3,10 +3,14 @@ package com.example.skill;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
+import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.level.portal.TeleportTransition;
+import net.minecraft.world.level.Level;
 
 public final class SkillManager {
 	private static final int PASSIVE_EFFECT_DURATION = 220;
@@ -15,12 +19,14 @@ public final class SkillManager {
 	private static final int ADRENALINE_COOLDOWN_TICKS = 20 * 60 * 10;
 	private static final int BERSERK_DURATION_TICKS = 20 * 60;
 	private static final int BERSERK_COOLDOWN_TICKS = 20 * 60 * 5;
+	private static final int DIVINE_PROTECTION_COOLDOWN_TICKS = 20 * 60 * 30;
 	private static final int BERSERK_AFTERMATH_DURATION_TICKS = 20 * 60;
 	private static final int BERSERK_SHORT_AFTERMATH_DURATION_TICKS = 20 * 15;
 
 	private static final Map<UUID, Long> ADRENALINE_COOLDOWNS = new HashMap<>();
 	private static final Map<UUID, Long> BERSERK_COOLDOWNS = new HashMap<>();
 	private static final Map<UUID, Long> BERSERK_ACTIVE_UNTIL = new HashMap<>();
+	private static final Map<UUID, Long> DIVINE_PROTECTION_COOLDOWNS = new HashMap<>();
 
 	private SkillManager() {
 	}
@@ -64,6 +70,9 @@ public final class SkillManager {
 		}
 
 		BERSERK_ACTIVE_UNTIL.remove(player.getUUID());
+		ADRENALINE_COOLDOWNS.remove(player.getUUID());
+		BERSERK_COOLDOWNS.remove(player.getUUID());
+		DIVINE_PROTECTION_COOLDOWNS.remove(player.getUUID());
 		clearPassiveEffects(player);
 		if (newSkill != SkillType.NONE) {
 			player.addTag(newSkill.getTag());
@@ -140,6 +149,33 @@ public final class SkillManager {
 		applyBerserkAftermath(player);
 	}
 
+	public static boolean tryTriggerDivineProtection(ServerPlayer player) {
+		if (getSkill(player) != SkillType.DIVINE_PROTECTION) {
+			return false;
+		}
+
+		long gameTime = player.level().getGameTime();
+		Long cooldownEnd = DIVINE_PROTECTION_COOLDOWNS.get(player.getUUID());
+		if (cooldownEnd != null && cooldownEnd > gameTime) {
+			return false;
+		}
+
+		if (cooldownEnd != null) {
+			DIVINE_PROTECTION_COOLDOWNS.remove(player.getUUID());
+		}
+
+		if (!teleportToSpawn(player)) {
+			return false;
+		}
+
+		player.setHealth(1.0F);
+		player.removeAllEffects();
+		player.setRemainingFireTicks(0);
+		DIVINE_PROTECTION_COOLDOWNS.put(player.getUUID(), gameTime + DIVINE_PROTECTION_COOLDOWN_TICKS);
+		ActiveSkillFeedback.sendActivated(player, SkillType.DIVINE_PROTECTION);
+		return true;
+	}
+
 	private static void applyPermanentJumpBoost(ServerPlayer player, int amplifier) {
 		MobEffectInstance currentEffect = player.getEffect(MobEffects.JUMP_BOOST);
 		if (currentEffect != null && currentEffect.getAmplifier() == amplifier && currentEffect.getDuration() > 100) {
@@ -196,5 +232,34 @@ public final class SkillManager {
 
 	private static boolean isAdrenalineEffect(MobEffectInstance effect, int expectedAmplifier) {
 		return effect != null && effect.getAmplifier() == expectedAmplifier && effect.getDuration() <= ADRENALINE_DURATION_TICKS;
+	}
+
+	private static boolean teleportToSpawn(ServerPlayer player) {
+		MinecraftServer server = player.level().getServer();
+		if (server == null) {
+			return false;
+		}
+
+		TeleportTransition personalRespawn = player.findRespawnPositionAndUseSpawnBlock(false, TeleportTransition.DO_NOTHING);
+		if (personalRespawn != null) {
+			return player.teleport(personalRespawn.withRotation(player.getYRot(), player.getXRot())) != null;
+		}
+
+		ServerLevel targetLevel = server.getLevel(Level.OVERWORLD);
+		if (targetLevel == null) {
+			return false;
+		}
+
+		BlockPos spawnPos = targetLevel.getRespawnData().pos();
+		return player.teleportTo(
+			targetLevel,
+			spawnPos.getX() + 0.5D,
+			spawnPos.getY() + 0.1D,
+			spawnPos.getZ() + 0.5D,
+			java.util.Set.of(),
+			player.getYRot(),
+			player.getXRot(),
+			true
+		);
 	}
 }

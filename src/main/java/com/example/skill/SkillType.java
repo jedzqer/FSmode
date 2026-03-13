@@ -7,7 +7,8 @@ public enum SkillType {
 	PERMANENT_JUMP_BOOST_I("modid.skill.permanent_jump_boost_1", "permanent_jump_boost_1", 1),
 	PERMANENT_JUMP_BOOST_II("modid.skill.permanent_jump_boost_2", "permanent_jump_boost_2", 2),
 	ADRENALINE("modid.skill.adrenaline", "adrenaline", -1),
-	BERSERK("modid.skill.berserk", "berserk", -1);
+	BERSERK("modid.skill.berserk", "berserk", -1),
+	DIVINE_PROTECTION("modid.skill.divine_protection", "divine_protection", -1);
 
 	private static final String TAG_PREFIX = "modid.skill.";
 	private static final String LEGACY_JUMP_BOOST_TAG = "modid.skill.permanent_jump_boost";

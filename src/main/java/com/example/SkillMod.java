@@ -3,6 +3,7 @@ package com.example;
 import com.example.item.ModItems;
 import com.example.network.BerserkUsePayload;
 import com.example.skill.SkillCommands;
+import com.example.skill.SkillLootInjector;
 import com.example.skill.SkillManager;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
@@ -25,6 +26,7 @@ public class SkillMod implements ModInitializer {
 	public void onInitialize() {
 		PayloadTypeRegistry.playC2S().register(BerserkUsePayload.TYPE, BerserkUsePayload.STREAM_CODEC);
 		ModItems.register();
+		SkillLootInjector.register();
 		SkillCommands.register();
 		ServerPlayNetworking.registerGlobalReceiver(BerserkUsePayload.TYPE, (payload, context) ->
 			context.server().execute(() -> SkillManager.tryActivateBerserk(context.player()))

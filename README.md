@@ -1,6 +1,6 @@
 # Skill Mod
 
-这是一个基于 Fabric `1.21.11` 的技能模组，目标是为玩家提供永久技能系统。当前已经支持被动技能与事件触发型主动技能，并支持通过技能书切换当前唯一技能。
+这是一个基于 Fabric `1.21.11` 的技能模组，目标是为玩家提供永久技能系统。当前已经支持被动技能、事件触发型保命技能与主动技能，并支持通过技能书切换当前唯一技能。
 
 ## 安装要求
 
@@ -12,8 +12,10 @@
 
 - 已实现唯一技能限制：同一玩家同时只能拥有一个技能
 - 已实现被动技能：`永久跳跃提升 I`、`永久跳跃提升 II`
-- 已实现主动技能：`肾上腺素`、`狂暴`
+- 已实现事件触发技能：`肾上腺素`、`神佑`
+- 已实现主动技能：`狂暴`
 - 已实现技能书系统：每个技能对应一本技能书
+- 已实现技能书战利品注入：可在下界要塞与下界堡垒宝箱中刷新
 - 已实现中英文语言文件
 - 已实现基础命令用于调试和授予技能
 
@@ -61,6 +63,27 @@
 - `modid:permanent_jump_boost_2_skill_book`
 - `modid:adrenaline_skill_book`
 - `modid:berserk_skill_book`
+- `modid:divine_protection_skill_book`
+
+### 宝箱刷新
+
+技能书当前会额外注入到以下原版战利品表：
+
+- 下界要塞宝箱：`minecraft:chests/nether_bridge`
+- 下界堡垒桥梁宝箱：`minecraft:chests/bastion_bridge`
+- 下界堡垒疣猪兽马厩宝箱：`minecraft:chests/bastion_hoglin_stable`
+- 下界堡垒通用宝箱：`minecraft:chests/bastion_other`
+- 下界堡垒珍藏宝箱：`minecraft:chests/bastion_treasure`
+
+当前采用“额外增加一个技能书池”的方式，不会覆盖原版战利品。
+
+技能书相对概率：
+
+- `永久跳跃提升 I`：最高
+- `永久跳跃提升 II`：高于肾上腺素 / 狂暴
+- `肾上腺素`：与狂暴相同
+- `狂暴`：与肾上腺素相同
+- `神佑`：最低
 
 ## 当前命令
 
@@ -72,6 +95,7 @@
 - `/skill set_jump_boost_2 <targets>`
 - `/skill set_adrenaline <targets>`
 - `/skill set_berserk <targets>`
+- `/skill set_divine_protection <targets>`
 - `/skill clear <targets>`
 - `/skill query <target>`
 
@@ -90,6 +114,7 @@
 `SkillMod` 当前负责：
 
 - 注册技能书物品
+- 注册技能书战利品注入
 - 注册主动技能网络包
 - 注册调试命令
 - 在服务器 tick 中同步被动技能效果与主动技能触发逻辑
@@ -100,11 +125,13 @@
 - [SkillType.java](C:/Users/jed/FSmode/src/main/java/com/example/skill/SkillType.java)
   定义技能枚举、技能 id、tag、显示名、技能书物品 id
 - [SkillManager.java](C:/Users/jed/FSmode/src/main/java/com/example/skill/SkillManager.java)
-  负责技能读取、设置、清理、被动效果同步，以及肾上腺素/狂暴的冷却与触发
+  负责技能读取、设置、清理、被动效果同步，以及肾上腺素 / 狂暴 / 神佑的冷却与触发
 - [ActiveSkillFeedback.java](C:/Users/jed/FSmode/src/main/java/com/example/skill/ActiveSkillFeedback.java)
   负责主动技能激活提示和冷却提示的公用反馈
 - [SkillCommands.java](C:/Users/jed/FSmode/src/main/java/com/example/skill/SkillCommands.java)
   负责开发期命令
+- [SkillLootInjector.java](C:/Users/jed/FSmode/src/main/java/com/example/skill/SkillLootInjector.java)
+  负责向下界要塞和下界堡垒宝箱注入技能书战利品
 
 ### 网络与输入
 
@@ -143,7 +170,7 @@
 - 如果玩家拥有对应跳跃技能，则持续补发对应等级的 `Jump Boost`
 - 如果玩家处于 `NONE` 状态，则移除这类被动跳跃效果
 
-### 主动触发技能：肾上腺素
+### 事件触发技能：肾上腺素
 
 `肾上腺素` 也在 `SkillManager.tick()` 中检查，但行为不是常驻补发：
 
@@ -154,6 +181,24 @@
 - 单次触发后进入 `10` 分钟冷却
 - 冷却数据当前保存在服务端内存 `Map<UUID, Long>` 中
 - 触发成功后会通过公用提示工具提示当前已激活技能
+
+### 事件触发技能：神佑
+
+`神佑` 不是每 tick 检测，而是在玩家真正死亡前拦截死亡流程：
+
+- 仅当玩家当前技能是 `DIVINE_PROTECTION` 时参与检查
+- 玩家将要死亡时中断死亡
+- 触发后将玩家生命值恢复到 `1`
+- 清除当前状态效果并清除着火
+- 优先传送到玩家个人重生点
+- 如果个人重生点不存在或不可用，则回到世界出生点
+- 单次触发后进入 `30` 分钟冷却
+- 冷却数据当前保存在服务端内存 `Map<UUID, Long>` 中
+
+实现说明：
+
+- 触发入口位于服务端 mixin：[ServerPlayerMixin.java](C:/Users/jed/FSmode/src/main/java/com/example/mixin/ServerPlayerMixin.java)
+- 具体冷却与传送逻辑位于 [SkillManager.java](C:/Users/jed/FSmode/src/main/java/com/example/skill/SkillManager.java)
 
 ### 主动释放技能：狂暴
 
@@ -168,11 +213,11 @@
 - 如果冷却未结束，服务端会通过公用提示工具返回剩余秒数
 - 激活成功时也会通过公用提示工具提示当前已激活技能
 
-这样做的原因：
+当前实现分层：
 
-- 简单稳定
-- 不依赖复杂 attribute/mixin 注入
-- 适合当前仅有少量技能的阶段
+- 常驻被动与肾上腺素仍由服务器 tick 维护
+- 狂暴通过客户端按键 + 服务端校验触发
+- 神佑通过 mixin 在死亡点直接拦截
 
 后续如果技能种类增多，需要注意：
 
@@ -180,6 +225,7 @@
 - 某些效果更适合用 attribute modifier 而不是药水效果
 - 主动技能冷却和状态不应长期继续堆在同一个管理类里
 - 主动技能按键、客户端提示和服务端校验会逐步增加网络层复杂度
+- 直接修改死亡流程的技能需要更谨慎地评估与其他模组的兼容性
 
 ## 新增一个技能的推荐流程
 
@@ -212,7 +258,6 @@
 
 - 把 `modid` 改成正式模组 id
 - 把包名 `com.example` 改成正式包名
-- 为技能书添加配方和战利品来源
 - 将命令改为更通用的技能参数形式
 
 ### 中期建议
@@ -232,7 +277,7 @@
 ## 已知问题与注意事项
 
 - 当前 README 中的路径和代码一致，但 IDE 标签页里如果还显示旧的 `ExampleMod.java`，那是旧缓存，不是当前真实文件
-- 当前 `modid.mixins.json` 基本为空，后续只有在确实需要修改原版行为时再引入 mixin
+- 当前 `modid.mixins.json` 已用于神佑的死亡拦截
 - `com.example` 和 `modid` 仍然是模板遗留，建议尽早改掉，避免后续资源路径和网络包命名混乱
 - 联机时必须保证服务端与所有客户端都安装相同版本；如果只有房主或只有服务端安装，不能视为受支持用法
 
@@ -326,8 +371,10 @@
 
 - 技能数据靠玩家 tag 保存
 - 被动技能和主动技能触发都靠服务器 tick 维护
-- 肾上腺素和狂暴冷却都靠内存 `Map` 保存
+- 神佑通过 mixin 在死亡时拦截
+- 肾上腺素、狂暴、神佑冷却都靠内存 `Map` 保存
 - 狂暴通过客户端按键 + C2S 数据包触发
+- 技能书已注入到下界要塞与下界堡垒战利品表
 - 命令还是按单技能子命令写法组织
 
 这套方案适合当前阶段，但后续扩展时要注意：

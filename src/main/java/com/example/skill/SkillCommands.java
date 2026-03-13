@@ -45,6 +45,13 @@ public final class SkillCommands {
 							EntityArgument.getPlayers(context, "targets"),
 							SkillType.BERSERK
 						))))
+				.then(Commands.literal("set_divine_protection")
+					.then(Commands.argument("targets", EntityArgument.players())
+						.executes(context -> setSkill(
+							context,
+							EntityArgument.getPlayers(context, "targets"),
+							SkillType.DIVINE_PROTECTION
+						))))
 				.then(Commands.literal("clear")
 					.then(Commands.argument("targets", EntityArgument.players())
 						.executes(context -> setSkill(
