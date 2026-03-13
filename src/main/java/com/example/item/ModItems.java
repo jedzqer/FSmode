@@ -8,6 +8,7 @@ import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
 import net.minecraft.core.Registry;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
@@ -25,15 +26,16 @@ public final class ModItems {
 				continue;
 			}
 
+			Identifier itemId = Identifier.fromNamespaceAndPath(SkillMod.MOD_ID, skillType.getBookItemPath());
 			Item book = Registry.register(
 				BuiltInRegistries.ITEM,
-				Identifier.fromNamespaceAndPath(SkillMod.MOD_ID, skillType.getBookItemPath()),
+				itemId,
 				new SkillBookItem(
 					skillType,
 					new Item.Properties()
+						.setId(ResourceKey.create(BuiltInRegistries.ITEM.key(), itemId))
 						.stacksTo(1)
 						.rarity(Rarity.UNCOMMON)
-						.component(DataComponents.ITEM_MODEL, Identifier.withDefaultNamespace("enchanted_book"))
 						.component(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true)
 				)
 			);

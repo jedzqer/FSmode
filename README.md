@@ -177,6 +177,109 @@
 - 当前 `modid.mixins.json` 基本为空，后续只有在确实需要修改原版行为时再引入 mixin
 - `com.example` 和 `modid` 仍然是模板遗留，建议尽早改掉，避免后续资源路径和网络包命名混乱
 
+## 已踩坑记录
+
+### 1. 官方映射不是 Yarn 命名
+
+这个项目当前使用的是 Mojang 官方映射，不是 Yarn。
+
+直接影响：
+
+- 很多类名和方法名不能按常见 Fabric 教程里的 Yarn 名字写
+- 例如玩家、命令、文本、药水效果等 API 名称都不同
+
+已经踩过的具体差异：
+
+- `ServerPlayerEntity` 实际应为 `ServerPlayer`
+- `Text` 实际应为 `Component`
+- `StatusEffectInstance` / `StatusEffects` 实际应为 `MobEffectInstance` / `MobEffects`
+- `CommandManager.literal` 风格需要改成 `Commands.literal`
+- `EntityArgumentType` 实际使用 `EntityArgument`
+
+开发建议：
+
+- 写新功能前先确认当前工程用的是哪套映射
+- 不确定时直接以本项目现有代码为准，不要照搬 Yarn 示例
+
+### 2. 某些 Fabric 事件导入包和记忆中的位置不同
+
+已经踩过：
+
+- `ServerPlayConnectionEvents` 不能从 `event.lifecycle.v1` 导入
+- 当前正确导入位置是 `net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents`
+
+开发建议：
+
+- 如果编译时报“找不到符号”，优先怀疑导入包变了，而不是逻辑写错
+
+### 3. 1.21.11 下自定义 Item 需要先设置物品 id
+
+这是本项目里最关键的一次运行时坑。
+
+现象：
+
+- `./gradlew runClient` 启动崩溃
+- 报错：`NullPointerException: Item id not set`
+
+原因：
+
+- 在 1.21.11 这套物品构造逻辑里，自定义 `Item` 在构造时就会依赖 `Item.Properties` 中的 id
+- 仅仅在 `Registry.register(...)` 里传 id 不够
+
+当前正确写法见 [ModItems.java](C:/Users/jed/FSmode/src/main/java/com/example/item/ModItems.java)：
+
+- 先创建 `Identifier itemId`
+- 再在 `new Item.Properties()` 上调用
+- `.setId(ResourceKey.create(BuiltInRegistries.ITEM.key(), itemId))`
+
+结论：
+
+- 以后新增自定义物品时，优先沿用当前 `ModItems` 的注册写法
+- 不要省略 `setId(...)`
+
+### 4. `runClient` 能暴露出 `build` 不会报的错误
+
+已经踩过：
+
+- 技能书代码能 `build` 成功
+- 但在 `runClient` 启动注册阶段才因为 `Item id not set` 崩溃
+
+开发建议：
+
+- 新增物品、方块、网络包、资源模型后，不要只跑 `build`
+- 至少补一次 `./gradlew.bat runClient`
+
+### 5. 旧模板文件名和 IDE 标签页可能不同步
+
+已经踩过：
+
+- 实际主入口已经改成 `SkillMod.java`
+- 但 IDE 里可能还留着旧标签 `ExampleMod.java`
+
+开发建议：
+
+- 以磁盘中的真实文件为准
+- 如果 IDE 仍显示旧文件名，刷新项目或关闭旧标签页即可
+
+### 6. 当前技能系统是“最小可用”，不是最终架构
+
+已经明确的现状：
+
+- 技能数据靠玩家 tag 保存
+- 被动技能靠服务器 tick 持续同步
+- 命令还是按单技能子命令写法组织
+
+这套方案适合当前阶段，但后续扩展时要注意：
+
+- 技能一多，tick 维护逻辑会变重
+- 主动技能继续塞进 `SkillManager` 会很快变乱
+- 命令也需要改成更通用的参数式结构
+
+结论：
+
+- 当前实现优先保证“先跑起来”
+- 后续进入多技能、多数据、多交互阶段时，要尽早拆层
+
 ## 构建
 
 在项目根目录执行：
