@@ -3,11 +3,13 @@ package com.example.skill;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import java.util.Collection;
+import java.util.List;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.level.ServerPlayer;
 
 public final class SkillCommands {
@@ -17,14 +19,7 @@ public final class SkillCommands {
 	public static void register() {
 		CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) ->
 			dispatcher.register(Commands.literal("skill")
-				.then(Commands.literal("set_jump_boost_1")
-					.then(Commands.argument("targets", EntityArgument.players())
-						.executes(context -> setSkill(
-							context,
-							EntityArgument.getPlayers(context, "targets"),
-							SkillType.PERMANENT_JUMP_BOOST_I
-						))))
-				.then(Commands.literal("set_jump_boost_2")
+				.then(Commands.literal("set_jump_boost")
 					.then(Commands.argument("targets", EntityArgument.players())
 						.executes(context -> setSkill(
 							context,
@@ -94,11 +89,25 @@ public final class SkillCommands {
 
 	private static int querySkill(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
 		ServerPlayer player = EntityArgument.getPlayer(context, "target");
-		SkillType skillType = SkillManager.getSkill(player);
+		List<SkillType> skills = SkillManager.getSkills(player);
 		context.getSource().sendSuccess(
-			() -> Component.literal(player.getName().getString() + " skill: ").append(skillType.getDisplayName()),
+			() -> Component.literal(player.getName().getString() + " skills: ")
+				.append(skills.isEmpty() ? Component.literal("none") : joinSkills(skills)),
 			false
 		);
 		return 1;
+	}
+
+	private static Component joinSkills(List<SkillType> skills) {
+		MutableComponent result = Component.empty();
+		for (int i = 0; i < skills.size(); i++) {
+			if (i > 0) {
+				result.append(Component.literal(", "));
+			}
+
+			result.append(skills.get(i).getDisplayName());
+		}
+
+		return result;
 	}
 }

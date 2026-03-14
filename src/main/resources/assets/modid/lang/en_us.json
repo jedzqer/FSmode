@@ -1,13 +1,10 @@
 {
-  "modid.skill.permanent_jump_boost_1": "Permanent Jump Boost I",
-  "modid.skill.permanent_jump_boost_2": "Permanent Jump Boost II",
+  "modid.skill.permanent_jump_boost_2": "Permanent Jump Boost",
   "modid.skill.adrenaline": "Adrenaline",
   "modid.skill.berserk": "Berserk",
   "modid.skill.bloodlust": "Bloodlust",
   "modid.skill.divine_protection": "Divine Protection",
-  "item.modid.permanent_jump_boost_1_skill_book": "Permanent Jump Boost I Skill Book",
-  "item.modid.permanent_jump_boost_1_skill_book.desc": "Use to clear your current skill and gain Jump Boost II.",
-  "item.modid.permanent_jump_boost_2_skill_book": "Permanent Jump Boost II Skill Book",
+  "item.modid.permanent_jump_boost_2_skill_book": "Permanent Jump Boost Skill Book",
   "item.modid.permanent_jump_boost_2_skill_book.desc": "Use to clear your current skill and gain Jump Boost III.",
   "item.modid.adrenaline_skill_book": "Adrenaline Skill Book",
   "item.modid.adrenaline_skill_book.desc": "Triggers at 2 hearts or below for 1 minute.\nGrants Resistance III, Speed II, Strength II, and Jump Boost II. Cooldown: 10 minutes.",
@@ -21,5 +18,6 @@
   "key.modid.use_active_skill": "Use Active Skill",
   "message.modid.active_skill.activated": "Active skill activated: %s",
   "message.modid.active_skill.cooldown": "%s is on cooldown for %s more seconds.",
-  "message.modid.skill.changed": "Current skill changed to %s"
+  "message.modid.skill.changed": "Skill acquired: %s",
+  "message.modid.skill.duplicate": "You already have the skill: %s"
 }

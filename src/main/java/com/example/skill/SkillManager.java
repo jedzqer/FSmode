@@ -1,6 +1,8 @@
 package com.example.skill;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
@@ -47,51 +49,82 @@ public final class SkillManager {
 	}
 
 	public static void syncPassiveEffects(ServerPlayer player) {
-		SkillType skill = getSkill(player);
-		if (skill.getJumpBoostAmplifier() >= 0) {
-			applyPermanentJumpBoost(player, skill.getJumpBoostAmplifier());
+		int amplifier = getHighestPassiveJumpBoostAmplifier(player);
+		if (amplifier >= 0) {
+			applyPermanentJumpBoost(player, amplifier);
 			return;
 		}
 
-		if (skill == SkillType.NONE) {
-			clearPassiveEffects(player);
-		}
+		clearPassiveEffects(player);
 	}
 
-	public static SkillType getSkill(ServerPlayer player) {
+	public static SkillType getActiveSkill(ServerPlayer player) {
+		return getPrimarySkillByCategory(player, SkillType.SkillCategory.ACTIVE);
+	}
+
+	public static SkillType getTriggerSkill(ServerPlayer player) {
+		SkillType adrenaline = getPrimarySkillByCategory(player, SkillType.SkillCategory.TRIGGER, SkillType.ADRENALINE);
+		if (adrenaline != SkillType.NONE) {
+			return adrenaline;
+		}
+
+		return getPrimarySkillByCategory(player, SkillType.SkillCategory.TRIGGER);
+	}
+
+	public static List<SkillType> getSkills(ServerPlayer player) {
+		List<SkillType> skills = new ArrayList<>();
 		for (String tag : player.getTags()) {
 			SkillType skillType = SkillType.fromTag(tag);
-			if (skillType != SkillType.NONE) {
-				return skillType;
+			if (skillType != SkillType.NONE && !skills.contains(skillType)) {
+				skills.add(skillType);
 			}
 		}
 
-		return SkillType.NONE;
+		if (player.getTags().contains("modid.skill.permanent_jump_boost") && !skills.contains(SkillType.PERMANENT_JUMP_BOOST_II)) {
+			skills.add(SkillType.PERMANENT_JUMP_BOOST_II);
+		}
+
+		skills.sort((left, right) -> Integer.compare(getSortPriority(left), getSortPriority(right)));
+		return skills;
+	}
+
+	public static boolean hasSkill(ServerPlayer player, SkillType skillType) {
+		if (skillType == SkillType.NONE) {
+			return false;
+		}
+
+		if (skillType == SkillType.PERMANENT_JUMP_BOOST_II && player.getTags().contains("modid.skill.permanent_jump_boost")) {
+			return true;
+		}
+
+		return player.getTags().contains(skillType.getTag());
 	}
 
 	public static void setSkill(ServerPlayer player, SkillType newSkill) {
-		for (SkillType skillType : SkillType.values()) {
-			if (!skillType.getTag().isEmpty()) {
-				player.removeTag(skillType.getTag());
-			}
+		if (newSkill == SkillType.NONE) {
+			clearAllSkills(player);
+			return;
 		}
 
-		BERSERK_ACTIVE_UNTIL.remove(player.getUUID());
-		BLOODLUST_ACTIVE_UNTIL.remove(player.getUUID());
-		BLOODLUST_COOLDOWNS.remove(player.getUUID());
-		BLOODLUST_NEXT_DRAIN_TICK.remove(player.getUUID());
-		ADRENALINE_COOLDOWNS.remove(player.getUUID());
-		BERSERK_COOLDOWNS.remove(player.getUUID());
-		DIVINE_PROTECTION_COOLDOWNS.remove(player.getUUID());
-		clearPassiveEffects(player);
-		if (newSkill != SkillType.NONE) {
+		if (newSkill.isPassive()) {
 			player.addTag(newSkill.getTag());
+			player.removeTag("modid.skill.permanent_jump_boost");
+			syncPassiveEffects(player);
+			return;
 		}
-		syncPassiveEffects(player);
+
+		if (newSkill.isTrigger()) {
+			clearTriggerSkills(player);
+			player.addTag(newSkill.getTag());
+			return;
+		}
+
+		clearActiveSkills(player);
+		player.addTag(newSkill.getTag());
 	}
 
 	public static void tryActivateActiveSkill(ServerPlayer player) {
-		SkillType skill = getSkill(player);
+		SkillType skill = getActiveSkill(player);
 		if (skill == SkillType.BERSERK) {
 			tryActivateBerserk(player);
 			return;
@@ -103,14 +136,15 @@ public final class SkillManager {
 	}
 
 	private static void tickActiveSkills(ServerPlayer player, long gameTime) {
-		SkillType skill = getSkill(player);
-		if (skill != SkillType.ADRENALINE) {
+		SkillType triggerSkill = getTriggerSkill(player);
+		SkillType activeSkill = getActiveSkill(player);
+		if (triggerSkill != SkillType.ADRENALINE) {
 			clearAdrenalineEffects(player);
 		}
 
-		tickAdrenaline(player, gameTime, skill);
-		tickBerserk(player, gameTime, skill);
-		tickBloodlust(player, gameTime, skill);
+		tickAdrenaline(player, gameTime, triggerSkill);
+		tickBerserk(player, gameTime, activeSkill);
+		tickBloodlust(player, gameTime, activeSkill);
 	}
 
 	private static void tickAdrenaline(ServerPlayer player, long gameTime, SkillType skill) {
@@ -173,7 +207,7 @@ public final class SkillManager {
 	}
 
 	public static boolean tryTriggerDivineProtection(ServerPlayer player) {
-		if (getSkill(player) != SkillType.DIVINE_PROTECTION) {
+		if (!hasSkill(player, SkillType.DIVINE_PROTECTION)) {
 			return false;
 		}
 
@@ -205,6 +239,69 @@ public final class SkillManager {
 		BLOODLUST_NEXT_DRAIN_TICK.remove(player.getUUID());
 		clearAdrenalineEffects(player);
 		clearBerserkEffects(player);
+	}
+
+	private static int getHighestPassiveJumpBoostAmplifier(ServerPlayer player) {
+		int amplifier = -1;
+		for (SkillType skillType : getSkills(player)) {
+			if (skillType.isPassive()) {
+				amplifier = Math.max(amplifier, skillType.getJumpBoostAmplifier());
+			}
+		}
+
+		return amplifier;
+	}
+
+	private static SkillType getPrimarySkillByCategory(ServerPlayer player, SkillType.SkillCategory category, SkillType... preferredOrder) {
+		for (SkillType preferredSkill : preferredOrder) {
+			if (preferredSkill != SkillType.NONE && hasSkill(player, preferredSkill)) {
+				return preferredSkill;
+			}
+		}
+
+		for (SkillType skillType : SkillType.values()) {
+			if (skillType == SkillType.NONE) {
+				continue;
+			}
+
+			if (getCategory(skillType) == category && hasSkill(player, skillType)) {
+				return skillType;
+			}
+		}
+
+		return SkillType.NONE;
+	}
+
+	private static SkillType.SkillCategory getCategory(SkillType skillType) {
+		if (skillType.isPassive()) {
+			return SkillType.SkillCategory.PASSIVE;
+		}
+
+		if (skillType.isTrigger()) {
+			return SkillType.SkillCategory.TRIGGER;
+		}
+
+		if (skillType.isActive()) {
+			return SkillType.SkillCategory.ACTIVE;
+		}
+
+		return SkillType.SkillCategory.NONE;
+	}
+
+	private static int getSortPriority(SkillType skillType) {
+		if (skillType.isPassive()) {
+			return 0;
+		}
+
+		if (skillType.isTrigger()) {
+			return 1;
+		}
+
+		if (skillType.isActive()) {
+			return 2;
+		}
+
+		return 3;
 	}
 
 	private static void applyPermanentJumpBoost(ServerPlayer player, int amplifier) {
@@ -381,5 +478,56 @@ public final class SkillManager {
 			player.getXRot(),
 			true
 		);
+	}
+
+	private static void clearAllSkills(ServerPlayer player) {
+		for (SkillType skillType : SkillType.values()) {
+			if (!skillType.getTag().isEmpty()) {
+				player.removeTag(skillType.getTag());
+			}
+		}
+
+		player.removeTag("modid.skill.permanent_jump_boost");
+		clearSkillState(player);
+		clearPassiveEffects(player);
+	}
+
+	private static void clearActiveSkills(ServerPlayer player) {
+		for (SkillType skillType : SkillType.values()) {
+			if (!skillType.getTag().isEmpty() && skillType.isActive()) {
+				player.removeTag(skillType.getTag());
+			}
+		}
+
+		BERSERK_ACTIVE_UNTIL.remove(player.getUUID());
+		BLOODLUST_ACTIVE_UNTIL.remove(player.getUUID());
+		BLOODLUST_COOLDOWNS.remove(player.getUUID());
+		BLOODLUST_NEXT_DRAIN_TICK.remove(player.getUUID());
+		BERSERK_COOLDOWNS.remove(player.getUUID());
+		clearBerserkEffects(player);
+	}
+
+	private static void clearTriggerSkills(ServerPlayer player) {
+		for (SkillType skillType : SkillType.values()) {
+			if (!skillType.getTag().isEmpty() && skillType.isTrigger()) {
+				player.removeTag(skillType.getTag());
+			}
+		}
+
+		ADRENALINE_COOLDOWNS.remove(player.getUUID());
+		DIVINE_PROTECTION_COOLDOWNS.remove(player.getUUID());
+		clearAdrenalineEffects(player);
+	}
+
+	private static void clearSkillState(ServerPlayer player) {
+		BERSERK_ACTIVE_UNTIL.remove(player.getUUID());
+		BLOODLUST_ACTIVE_UNTIL.remove(player.getUUID());
+		BLOODLUST_COOLDOWNS.remove(player.getUUID());
+		BLOODLUST_NEXT_DRAIN_TICK.remove(player.getUUID());
+		ADRENALINE_COOLDOWNS.remove(player.getUUID());
+		BERSERK_COOLDOWNS.remove(player.getUUID());
+		DIVINE_PROTECTION_COOLDOWNS.remove(player.getUUID());
+		clearAdrenalineEffects(player);
+		clearBerserkEffects(player);
 	}
 }

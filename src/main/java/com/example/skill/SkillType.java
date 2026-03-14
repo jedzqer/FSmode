@@ -3,24 +3,25 @@ package com.example.skill;
 import net.minecraft.network.chat.Component;
 
 public enum SkillType {
-	NONE("", "none", -1),
-	PERMANENT_JUMP_BOOST_I("modid.skill.permanent_jump_boost_1", "permanent_jump_boost_1", 1),
-	PERMANENT_JUMP_BOOST_II("modid.skill.permanent_jump_boost_2", "permanent_jump_boost_2", 2),
-	ADRENALINE("modid.skill.adrenaline", "adrenaline", -1),
-	BERSERK("modid.skill.berserk", "berserk", -1),
-	BLOODLUST("modid.skill.bloodlust", "bloodlust", -1),
-	DIVINE_PROTECTION("modid.skill.divine_protection", "divine_protection", -1);
+	NONE("", "none", SkillCategory.NONE, -1),
+	PERMANENT_JUMP_BOOST_II("modid.skill.permanent_jump_boost_2", "permanent_jump_boost_2", SkillCategory.PASSIVE, 2),
+	ADRENALINE("modid.skill.adrenaline", "adrenaline", SkillCategory.TRIGGER, -1),
+	BERSERK("modid.skill.berserk", "berserk", SkillCategory.ACTIVE, -1),
+	BLOODLUST("modid.skill.bloodlust", "bloodlust", SkillCategory.ACTIVE, -1),
+	DIVINE_PROTECTION("modid.skill.divine_protection", "divine_protection", SkillCategory.TRIGGER, -1);
 
 	private static final String TAG_PREFIX = "modid.skill.";
 	private static final String LEGACY_JUMP_BOOST_TAG = "modid.skill.permanent_jump_boost";
 
 	private final String translationKey;
 	private final String id;
+	private final SkillCategory category;
 	private final int jumpBoostAmplifier;
 
-	SkillType(String translationKey, String id, int jumpBoostAmplifier) {
+	SkillType(String translationKey, String id, SkillCategory category, int jumpBoostAmplifier) {
 		this.translationKey = translationKey;
 		this.id = id;
+		this.category = category;
 		this.jumpBoostAmplifier = jumpBoostAmplifier;
 	}
 
@@ -48,6 +49,18 @@ public enum SkillType {
 		return this.jumpBoostAmplifier;
 	}
 
+	public boolean isPassive() {
+		return this.category == SkillCategory.PASSIVE;
+	}
+
+	public boolean isTrigger() {
+		return this.category == SkillCategory.TRIGGER;
+	}
+
+	public boolean isActive() {
+		return this.category == SkillCategory.ACTIVE;
+	}
+
 	public Component getDisplayName() {
 		if (this == NONE) {
 			return Component.literal("none");
@@ -58,7 +71,7 @@ public enum SkillType {
 
 	public static SkillType fromTag(String tag) {
 		if (LEGACY_JUMP_BOOST_TAG.equals(tag)) {
-			return PERMANENT_JUMP_BOOST_I;
+			return PERMANENT_JUMP_BOOST_II;
 		}
 
 		for (SkillType skillType : values()) {
@@ -68,5 +81,12 @@ public enum SkillType {
 		}
 
 		return NONE;
+	}
+
+	public enum SkillCategory {
+		NONE,
+		PASSIVE,
+		TRIGGER,
+		ACTIVE
 	}
 }
