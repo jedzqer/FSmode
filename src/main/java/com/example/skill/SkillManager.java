@@ -20,10 +20,10 @@ public final class SkillManager {
 	private static final int BERSERK_DURATION_TICKS = 20 * 60;
 	private static final int BERSERK_COOLDOWN_TICKS = 20 * 60 * 5;
 	private static final int BLOODLUST_DURATION_TICKS = 20 * 60;
-	private static final int BLOODLUST_COOLDOWN_TICKS = 20 * 60 * 2;
+	private static final int BLOODLUST_COOLDOWN_TICKS = 20 * 60 * 5;
 	private static final int BLOODLUST_SELF_DAMAGE_INTERVAL_TICKS = 20 * 3;
 	private static final float BLOODLUST_SELF_DAMAGE_AMOUNT = 1.0F;
-	private static final int DIVINE_PROTECTION_COOLDOWN_TICKS = 20 * 60 * 30;
+	private static final int DIVINE_PROTECTION_COOLDOWN_TICKS = 20 * 60 * 15;
 	private static final int BERSERK_AFTERMATH_DURATION_TICKS = 20 * 60;
 	private static final int BERSERK_SHORT_AFTERMATH_DURATION_TICKS = 20 * 15;
 
