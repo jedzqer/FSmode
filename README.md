@@ -71,9 +71,9 @@
 
 - 默认按键：
   - `G`：尝试释放当前主动技能
-  - `T`：查询自己当前所有**非主动技能**的状态
+  - `Y`：查询自己当前所有技能的状态
 - 客户端只负责发送请求，实际判定、冷却和效果全部由服务端处理
-- `T` 查询会遍历玩家已拥有的非主动技能：
+- `Y` 查询会遍历玩家已拥有的技能：
   - 无冷却的技能显示“已就绪”
   - 有冷却的技能显示剩余秒数
   - 若没有可查询技能，则返回对应提示
@@ -116,7 +116,7 @@
 - 技能书物品：[`src/main/java/com/example/item/SkillBookItem.java`](src/main/java/com/example/item/SkillBookItem.java)
 - 物品注册：[`src/main/java/com/example/item/ModItems.java`](src/main/java/com/example/item/ModItems.java)
 - 主动技能请求包：[`src/main/java/com/example/network/BerserkUsePayload.java`](src/main/java/com/example/network/BerserkUsePayload.java)
-- 非主动技能查询包：[`src/main/java/com/example/network/QueryPassiveCooldownsPayload.java`](src/main/java/com/example/network/QueryPassiveCooldownsPayload.java)
+- 技能冷却查询包：[`src/main/java/com/example/network/QueryPassiveCooldownsPayload.java`](src/main/java/com/example/network/QueryPassiveCooldownsPayload.java)
 
 ### Mixin
 

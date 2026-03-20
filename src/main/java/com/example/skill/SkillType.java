@@ -45,6 +45,25 @@ public enum SkillType {
 		return "item.modid." + getBookItemPath() + ".desc";
 	}
 
+	public String[] getBookDescriptionLineKeys() {
+		return switch (this) {
+			case PERMANENT_JUMP_BOOST_II -> new String[] {
+				getBookDescriptionKey() + ".1",
+				getBookDescriptionKey() + ".2"
+			};
+			case ADRENALINE, DIVINE_PROTECTION -> new String[] {
+				getBookDescriptionKey() + ".1",
+				getBookDescriptionKey() + ".2",
+				getBookDescriptionKey() + ".3"
+			};
+			case BERSERK, BLOODLUST -> new String[] {
+				getBookDescriptionKey() + ".1",
+				getBookDescriptionKey() + ".2"
+			};
+			case NONE -> new String[0];
+		};
+	}
+
 	public int getJumpBoostAmplifier() {
 		return this.jumpBoostAmplifier;
 	}

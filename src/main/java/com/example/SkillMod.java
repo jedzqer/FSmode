@@ -34,7 +34,7 @@ public class SkillMod implements ModInitializer {
 			context.server().execute(() -> SkillManager.tryActivateActiveSkill(context.player()))
 		);
 		ServerPlayNetworking.registerGlobalReceiver(QueryPassiveCooldownsPayload.TYPE, (payload, context) ->
-			context.server().execute(() -> SkillManager.queryPassiveCooldowns(context.player()))
+			context.server().execute(() -> SkillManager.querySkillCooldowns(context.player()))
 		);
 		ServerTickEvents.END_SERVER_TICK.register(SkillManager::tick);
 		ServerPlayConnectionEvents.JOIN.register((handler, sender, server) ->

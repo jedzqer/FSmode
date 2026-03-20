@@ -18,7 +18,7 @@ public class SkillModClient implements ClientModInitializer {
 		new KeyMapping("key.modid.use_active_skill", GLFW.GLFW_KEY_G, KEY_CATEGORY)
 	);
 	private static final KeyMapping QUERY_PASSIVE_COOLDOWNS_KEY = KeyBindingHelper.registerKeyBinding(
-		new KeyMapping("key.modid.query_passive_cooldowns", GLFW.GLFW_KEY_T, KEY_CATEGORY)
+		new KeyMapping("key.modid.query_passive_cooldowns", GLFW.GLFW_KEY_Y, KEY_CATEGORY)
 	);
 
 	@Override

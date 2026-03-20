@@ -129,20 +129,16 @@ public final class SkillManager {
 		}
 	}
 
-	public static void queryPassiveCooldowns(ServerPlayer player) {
+	public static void querySkillCooldowns(ServerPlayer player) {
 		long gameTime = player.level().getGameTime();
 		boolean foundAny = false;
 		for (SkillType skillType : getSkills(player)) {
-			if (skillType.isActive()) {
-				continue;
-			}
-
 			foundAny = true;
-			player.sendSystemMessage(formatPassiveCooldownMessage(player, skillType, gameTime));
+			player.sendSystemMessage(formatSkillCooldownMessage(player, skillType, gameTime));
 		}
 
 		if (!foundAny) {
-			player.sendSystemMessage(Component.translatable("message.modid.passive_skill.cooldown.none"));
+			player.sendSystemMessage(Component.translatable("message.modid.skill.cooldown.none"));
 		}
 	}
 
@@ -475,19 +471,21 @@ public final class SkillManager {
 			&& effect.getDuration() <= maxDuration;
 	}
 
-	private static Component formatPassiveCooldownMessage(ServerPlayer player, SkillType skillType, long gameTime) {
-		Long cooldownEnd = getPassiveCooldownEnd(player, skillType);
+	private static Component formatSkillCooldownMessage(ServerPlayer player, SkillType skillType, long gameTime) {
+		Long cooldownEnd = getSkillCooldownEnd(player, skillType);
 		if (cooldownEnd == null) {
-			return Component.translatable("message.modid.passive_skill.cooldown.ready", skillType.getDisplayName());
+			return Component.translatable("message.modid.skill.cooldown.ready", skillType.getDisplayName());
 		}
 
 		long remainingSeconds = Math.max(1L, (cooldownEnd - gameTime + 19) / 20);
-		return Component.translatable("message.modid.passive_skill.cooldown.remaining", skillType.getDisplayName(), remainingSeconds);
+		return Component.translatable("message.modid.skill.cooldown.remaining", skillType.getDisplayName(), remainingSeconds);
 	}
 
-	private static Long getPassiveCooldownEnd(ServerPlayer player, SkillType skillType) {
+	private static Long getSkillCooldownEnd(ServerPlayer player, SkillType skillType) {
 		return switch (skillType) {
 			case ADRENALINE -> getValidCooldownEnd(ADRENALINE_COOLDOWNS, player.getUUID(), player.level().getGameTime());
+			case BERSERK -> getValidCooldownEnd(BERSERK_COOLDOWNS, player.getUUID(), player.level().getGameTime());
+			case BLOODLUST -> getValidCooldownEnd(BLOODLUST_COOLDOWNS, player.getUUID(), player.level().getGameTime());
 			case DIVINE_PROTECTION -> getValidCooldownEnd(DIVINE_PROTECTION_COOLDOWNS, player.getUUID(), player.level().getGameTime());
 			default -> null;
 		};

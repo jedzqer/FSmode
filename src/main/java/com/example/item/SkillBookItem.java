@@ -2,9 +2,6 @@ package com.example.item;
 
 import com.example.skill.SkillManager;
 import com.example.skill.SkillType;
-import java.util.function.Consumer;
-import net.minecraft.locale.Language;
-import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -12,8 +9,6 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.TooltipFlag;
-import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.level.Level;
 
 public class SkillBookItem extends Item {
@@ -42,19 +37,5 @@ public class SkillBookItem extends Item {
 			stack.shrink(1);
 		}
 		return InteractionResult.SUCCESS;
-	}
-
-	@Override
-	public void appendHoverText(
-		ItemStack stack,
-		TooltipContext context,
-		TooltipDisplay tooltipDisplay,
-		Consumer<Component> textConsumer,
-		TooltipFlag tooltipFlag
-	) {
-		String description = Language.getInstance().getOrDefault(this.skillType.getBookDescriptionKey());
-		for (String line : description.split("\\n")) {
-			textConsumer.accept(Component.literal(line).withStyle(ChatFormatting.GRAY));
-		}
 	}
 }
