@@ -26,6 +26,7 @@ public final class SkillManager {
 	private static final int BLOODLUST_SELF_DAMAGE_INTERVAL_TICKS = 20 * 3;
 	private static final float BLOODLUST_SELF_DAMAGE_AMOUNT = 1.0F;
 	private static final int DIVINE_PROTECTION_COOLDOWN_TICKS = 20 * 60 * 15;
+	private static final int DIVINE_PROTECTION_RECOVERY_TICKS = 20;
 	private static final int BERSERK_AFTERMATH_DURATION_TICKS = 20 * 60;
 	private static final int BERSERK_SHORT_AFTERMATH_DURATION_TICKS = 20 * 15;
 
@@ -36,6 +37,7 @@ public final class SkillManager {
 	private static final Map<UUID, Long> BLOODLUST_COOLDOWNS = new HashMap<>();
 	private static final Map<UUID, Long> BLOODLUST_NEXT_DRAIN_TICK = new HashMap<>();
 	private static final Map<UUID, Long> DIVINE_PROTECTION_COOLDOWNS = new HashMap<>();
+	private static final Map<UUID, Long> DIVINE_PROTECTION_RECOVERY_UNTIL = new HashMap<>();
 
 	private SkillManager() {
 	}
@@ -152,6 +154,10 @@ public final class SkillManager {
 			return;
 		}
 
+		if (isDivineProtectionRecoveryActive(player, gameTime)) {
+			return;
+		}
+
 		Long cooldownEnd = ADRENALINE_COOLDOWNS.get(player.getUUID());
 		if (cooldownEnd != null && cooldownEnd <= gameTime) {
 			ADRENALINE_COOLDOWNS.remove(player.getUUID());
@@ -229,6 +235,7 @@ public final class SkillManager {
 		player.removeAllEffects();
 		player.setRemainingFireTicks(0);
 		DIVINE_PROTECTION_COOLDOWNS.put(player.getUUID(), gameTime + DIVINE_PROTECTION_COOLDOWN_TICKS);
+		DIVINE_PROTECTION_RECOVERY_UNTIL.put(player.getUUID(), gameTime + DIVINE_PROTECTION_RECOVERY_TICKS);
 		ActiveSkillFeedback.sendActivated(player, SkillType.DIVINE_PROTECTION);
 		return true;
 	}
@@ -237,6 +244,7 @@ public final class SkillManager {
 		BERSERK_ACTIVE_UNTIL.remove(player.getUUID());
 		BLOODLUST_ACTIVE_UNTIL.remove(player.getUUID());
 		BLOODLUST_NEXT_DRAIN_TICK.remove(player.getUUID());
+		DIVINE_PROTECTION_RECOVERY_UNTIL.remove(player.getUUID());
 		clearAdrenalineEffects(player);
 		clearBerserkEffects(player);
 	}
@@ -451,6 +459,20 @@ public final class SkillManager {
 			&& effect.getDuration() <= maxDuration;
 	}
 
+	private static boolean isDivineProtectionRecoveryActive(ServerPlayer player, long gameTime) {
+		Long recoveryUntil = DIVINE_PROTECTION_RECOVERY_UNTIL.get(player.getUUID());
+		if (recoveryUntil == null) {
+			return false;
+		}
+
+		if (recoveryUntil <= gameTime) {
+			DIVINE_PROTECTION_RECOVERY_UNTIL.remove(player.getUUID());
+			return false;
+		}
+
+		return true;
+	}
+
 	private static boolean teleportToSpawn(ServerPlayer player) {
 		MinecraftServer server = player.level().getServer();
 		if (server == null) {
@@ -516,6 +538,7 @@ public final class SkillManager {
 
 		ADRENALINE_COOLDOWNS.remove(player.getUUID());
 		DIVINE_PROTECTION_COOLDOWNS.remove(player.getUUID());
+		DIVINE_PROTECTION_RECOVERY_UNTIL.remove(player.getUUID());
 		clearAdrenalineEffects(player);
 	}
 
@@ -527,6 +550,7 @@ public final class SkillManager {
 		ADRENALINE_COOLDOWNS.remove(player.getUUID());
 		BERSERK_COOLDOWNS.remove(player.getUUID());
 		DIVINE_PROTECTION_COOLDOWNS.remove(player.getUUID());
+		DIVINE_PROTECTION_RECOVERY_UNTIL.remove(player.getUUID());
 		clearAdrenalineEffects(player);
 		clearBerserkEffects(player);
 	}
