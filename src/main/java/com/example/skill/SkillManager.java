@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -27,6 +28,7 @@ public final class SkillManager {
 	private static final float BLOODLUST_SELF_DAMAGE_AMOUNT = 1.0F;
 	private static final int DIVINE_PROTECTION_COOLDOWN_TICKS = 20 * 60 * 15;
 	private static final int DIVINE_PROTECTION_RECOVERY_TICKS = 20;
+	private static final int DIVINE_PROTECTION_STABILIZE_RESISTANCE_AMPLIFIER = 4;
 	private static final int BERSERK_AFTERMATH_DURATION_TICKS = 20 * 60;
 	private static final int BERSERK_SHORT_AFTERMATH_DURATION_TICKS = 20 * 15;
 
@@ -62,15 +64,6 @@ public final class SkillManager {
 
 	public static SkillType getActiveSkill(ServerPlayer player) {
 		return getPrimarySkillByCategory(player, SkillType.SkillCategory.ACTIVE);
-	}
-
-	public static SkillType getTriggerSkill(ServerPlayer player) {
-		SkillType adrenaline = getPrimarySkillByCategory(player, SkillType.SkillCategory.TRIGGER, SkillType.ADRENALINE);
-		if (adrenaline != SkillType.NONE) {
-			return adrenaline;
-		}
-
-		return getPrimarySkillByCategory(player, SkillType.SkillCategory.TRIGGER);
 	}
 
 	public static List<SkillType> getSkills(ServerPlayer player) {
@@ -116,7 +109,6 @@ public final class SkillManager {
 		}
 
 		if (newSkill.isTrigger()) {
-			clearTriggerSkills(player);
 			player.addTag(newSkill.getTag());
 			return;
 		}
@@ -137,20 +129,36 @@ public final class SkillManager {
 		}
 	}
 
+	public static void queryPassiveCooldowns(ServerPlayer player) {
+		long gameTime = player.level().getGameTime();
+		boolean foundAny = false;
+		for (SkillType skillType : getSkills(player)) {
+			if (skillType.isActive()) {
+				continue;
+			}
+
+			foundAny = true;
+			player.sendSystemMessage(formatPassiveCooldownMessage(player, skillType, gameTime));
+		}
+
+		if (!foundAny) {
+			player.sendSystemMessage(Component.translatable("message.modid.passive_skill.cooldown.none"));
+		}
+	}
+
 	private static void tickActiveSkills(ServerPlayer player, long gameTime) {
-		SkillType triggerSkill = getTriggerSkill(player);
 		SkillType activeSkill = getActiveSkill(player);
-		if (triggerSkill != SkillType.ADRENALINE) {
+		if (!hasSkill(player, SkillType.ADRENALINE)) {
 			clearAdrenalineEffects(player);
 		}
 
-		tickAdrenaline(player, gameTime, triggerSkill);
+		tickAdrenaline(player, gameTime);
 		tickBerserk(player, gameTime, activeSkill);
 		tickBloodlust(player, gameTime, activeSkill);
 	}
 
-	private static void tickAdrenaline(ServerPlayer player, long gameTime, SkillType skill) {
-		if (skill != SkillType.ADRENALINE) {
+	private static void tickAdrenaline(ServerPlayer player, long gameTime) {
+		if (!hasSkill(player, SkillType.ADRENALINE)) {
 			return;
 		}
 
@@ -227,13 +235,21 @@ public final class SkillManager {
 			DIVINE_PROTECTION_COOLDOWNS.remove(player.getUUID());
 		}
 
-		if (!teleportToSpawn(player)) {
-			return false;
-		}
-
 		player.setHealth(1.0F);
 		player.removeAllEffects();
 		player.setRemainingFireTicks(0);
+		player.setAirSupply(player.getMaxAirSupply());
+		player.fallDistance = 0.0F;
+		player.setDeltaMovement(0.0D, 0.0D, 0.0D);
+		player.addEffect(new MobEffectInstance(
+			MobEffects.RESISTANCE,
+			DIVINE_PROTECTION_RECOVERY_TICKS,
+			DIVINE_PROTECTION_STABILIZE_RESISTANCE_AMPLIFIER,
+			false,
+			false,
+			true
+		));
+		teleportToSpawn(player);
 		DIVINE_PROTECTION_COOLDOWNS.put(player.getUUID(), gameTime + DIVINE_PROTECTION_COOLDOWN_TICKS);
 		DIVINE_PROTECTION_RECOVERY_UNTIL.put(player.getUUID(), gameTime + DIVINE_PROTECTION_RECOVERY_TICKS);
 		ActiveSkillFeedback.sendActivated(player, SkillType.DIVINE_PROTECTION);
@@ -459,6 +475,38 @@ public final class SkillManager {
 			&& effect.getDuration() <= maxDuration;
 	}
 
+	private static Component formatPassiveCooldownMessage(ServerPlayer player, SkillType skillType, long gameTime) {
+		Long cooldownEnd = getPassiveCooldownEnd(player, skillType);
+		if (cooldownEnd == null) {
+			return Component.translatable("message.modid.passive_skill.cooldown.ready", skillType.getDisplayName());
+		}
+
+		long remainingSeconds = Math.max(1L, (cooldownEnd - gameTime + 19) / 20);
+		return Component.translatable("message.modid.passive_skill.cooldown.remaining", skillType.getDisplayName(), remainingSeconds);
+	}
+
+	private static Long getPassiveCooldownEnd(ServerPlayer player, SkillType skillType) {
+		return switch (skillType) {
+			case ADRENALINE -> getValidCooldownEnd(ADRENALINE_COOLDOWNS, player.getUUID(), player.level().getGameTime());
+			case DIVINE_PROTECTION -> getValidCooldownEnd(DIVINE_PROTECTION_COOLDOWNS, player.getUUID(), player.level().getGameTime());
+			default -> null;
+		};
+	}
+
+	private static Long getValidCooldownEnd(Map<UUID, Long> cooldowns, UUID playerId, long gameTime) {
+		Long cooldownEnd = cooldowns.get(playerId);
+		if (cooldownEnd == null) {
+			return null;
+		}
+
+		if (cooldownEnd <= gameTime) {
+			cooldowns.remove(playerId);
+			return null;
+		}
+
+		return cooldownEnd;
+	}
+
 	private static boolean isDivineProtectionRecoveryActive(ServerPlayer player, long gameTime) {
 		Long recoveryUntil = DIVINE_PROTECTION_RECOVERY_UNTIL.get(player.getUUID());
 		if (recoveryUntil == null) {
@@ -527,19 +575,6 @@ public final class SkillManager {
 		BLOODLUST_NEXT_DRAIN_TICK.remove(player.getUUID());
 		BERSERK_COOLDOWNS.remove(player.getUUID());
 		clearBerserkEffects(player);
-	}
-
-	private static void clearTriggerSkills(ServerPlayer player) {
-		for (SkillType skillType : SkillType.values()) {
-			if (!skillType.getTag().isEmpty() && skillType.isTrigger()) {
-				player.removeTag(skillType.getTag());
-			}
-		}
-
-		ADRENALINE_COOLDOWNS.remove(player.getUUID());
-		DIVINE_PROTECTION_COOLDOWNS.remove(player.getUUID());
-		DIVINE_PROTECTION_RECOVERY_UNTIL.remove(player.getUUID());
-		clearAdrenalineEffects(player);
 	}
 
 	private static void clearSkillState(ServerPlayer player) {

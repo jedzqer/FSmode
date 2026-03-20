@@ -2,6 +2,7 @@ package com.example;
 
 import com.example.item.ModItems;
 import com.example.network.BerserkUsePayload;
+import com.example.network.QueryPassiveCooldownsPayload;
 import com.example.skill.SkillCommands;
 import com.example.skill.SkillLootInjector;
 import com.example.skill.SkillManager;
@@ -25,11 +26,15 @@ public class SkillMod implements ModInitializer {
 	@Override
 	public void onInitialize() {
 		PayloadTypeRegistry.playC2S().register(BerserkUsePayload.TYPE, BerserkUsePayload.STREAM_CODEC);
+		PayloadTypeRegistry.playC2S().register(QueryPassiveCooldownsPayload.TYPE, QueryPassiveCooldownsPayload.STREAM_CODEC);
 		ModItems.register();
 		SkillLootInjector.register();
 		SkillCommands.register();
 		ServerPlayNetworking.registerGlobalReceiver(BerserkUsePayload.TYPE, (payload, context) ->
 			context.server().execute(() -> SkillManager.tryActivateActiveSkill(context.player()))
+		);
+		ServerPlayNetworking.registerGlobalReceiver(QueryPassiveCooldownsPayload.TYPE, (payload, context) ->
+			context.server().execute(() -> SkillManager.queryPassiveCooldowns(context.player()))
 		);
 		ServerTickEvents.END_SERVER_TICK.register(SkillManager::tick);
 		ServerPlayConnectionEvents.JOIN.register((handler, sender, server) ->

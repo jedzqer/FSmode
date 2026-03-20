@@ -62,7 +62,7 @@ public final class SkillCommands {
 							SkillType.NONE
 						))))
 				.then(Commands.literal("query")
-					.then(Commands.argument("target", EntityArgument.player())
+					.then(Commands.argument("targets", EntityArgument.players())
 						.executes(SkillCommands::querySkill)))));
 	}
 
@@ -88,14 +88,16 @@ public final class SkillCommands {
 	}
 
 	private static int querySkill(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
-		ServerPlayer player = EntityArgument.getPlayer(context, "target");
-		List<SkillType> skills = SkillManager.getSkills(player);
-		context.getSource().sendSuccess(
-			() -> Component.literal(player.getName().getString() + " skills: ")
-				.append(skills.isEmpty() ? Component.literal("none") : joinSkills(skills)),
-			false
-		);
-		return 1;
+		Collection<ServerPlayer> targets = EntityArgument.getPlayers(context, "targets");
+		for (ServerPlayer player : targets) {
+			List<SkillType> skills = SkillManager.getSkills(player);
+			context.getSource().sendSuccess(
+				() -> Component.literal(player.getName().getString() + " skills: ")
+					.append(skills.isEmpty() ? Component.literal("none") : joinSkills(skills)),
+				false
+			);
+		}
+		return targets.size();
 	}
 
 	private static Component joinSkills(List<SkillType> skills) {
